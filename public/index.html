@@ -806,7 +806,8 @@ function renderHome(){
   const hot=[];
   for(const r of S.rows){
     const v5=vol(S.m5[r.id],'high')+vol(S.m5[r.id],'low');
-    if(r.v1>=60 && v5>=25){ const x=v5*12/r.v1; if(x>=1.8) hot.push([r,x,v5]); }
+    const px=r.sell||r.buy||0; // skip junk: needs real value and steady trading
+    if(px>=1000 && r.v1>=60 && v5>=25 && v5*px>=500000){ const x=v5*12/r.v1; if(x>=1.8) hot.push([r,x,v5]); }
   }
   hot.sort((p,q)=>q[1]-p[1]);
   $('#hot').innerHTML = hot.slice(0,5).map(([r,x,v5])=>itemRow(r,
@@ -816,8 +817,8 @@ function renderHome(){
   for(const r of S.rows){
     const n=S.h1[r.id], o=S.h1prev[r.id]; if(!n||!o) continue;
     const mn=mid(n), mo=mid(o);
-    if(!mn||!mo||mn<1000) continue;
-    if(vol(n,'high')+vol(n,'low')<5 || vol(o,'high')+vol(o,'low')<5) continue;
+    if(!mn||!mo||mn<10000) continue;
+    if(vol(n,'high')+vol(n,'low')<20 || vol(o,'high')+vol(o,'low')<20) continue;
     tr.push([r,(mn-mo)/mo*100,mn,mn-mo]);
   }
   const up=tr.filter(t=>t[1]>0).sort((p,q)=>q[1]-p[1]).slice(0,5);
