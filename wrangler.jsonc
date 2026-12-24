@@ -11,8 +11,8 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/.well-known/*"]
   },
-  // The forum database gets switched on here once it's created in Cloudflare (Storage & Databases → D1).
-  // "d1_databases": [ { "binding": "DB", "database_name": "grand-ledger-forum", "database_id": "PASTE-ID" } ],
+  // The forum database. Cloudflare creates it automatically on the first deploy.
+  "d1_databases": [ { "binding": "DB", "database_name": "grand-ledger-forum" } ],
   "vars": {
     // Your Discord invite, e.g. "https://discord.gg/abc123". Leave empty until you have one.
     "DISCORD_INVITE": "",

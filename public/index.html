@@ -72,6 +72,8 @@ button.row:active,.row[data-quest]:active,.row[data-boss]:active,.row[data-pos]:
 .tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:2px;background:rgba(217,178,92,.15);color:var(--gold2)}
 .tag.stale{background:rgba(154,167,159,.15);color:var(--muted)}
 .tag.g{background:rgba(79,199,126,.15);color:var(--green)}
+.abadge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:1px;background:linear-gradient(180deg,#f1d27a,#c99a33);color:#1c1505;text-transform:uppercase}
+.row.adm,.pcard.adm{border-color:rgba(217,178,92,.6);box-shadow:inset 3px 0 0 var(--gold)}
 .empty{text-align:center;color:var(--muted);padding:30px 18px;background:var(--card);border:1px dashed var(--line);border-radius:var(--r);font-size:14px;line-height:1.5}
 
 .toolbar{display:flex;gap:8px;margin-bottom:10px}
@@ -1899,7 +1901,7 @@ async function forumCall(params, body){
   return j;
 }
 const isBlocked = tag => S.blocked.includes(tag);
-const who = (name,tag) => `${esc(name)}<span style="color:var(--dim);font-weight:400">#${esc(tag)}</span>`;
+const who = (name,tag,admin) => admin ? `<b style="color:var(--gold2)">${esc(name)}</b><span class="abadge">👑 Admin</span>` : `${esc(name)}<span style="color:var(--dim);font-weight:400">#${esc(tag)}</span>`;
 function renderForumShell(){
   $('#discordCard').innerHTML = DISCORD_INVITE
     ? `<a class="row" href="${esc(DISCORD_INVITE)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ic" style="background:#5865f2;color:#fff;font-weight:800">D</div><div class="mid"><div class="nm">Join our Discord</div><div class="sub">Chat live with other players</div></div><div class="rt" style="color:var(--gold2);font-weight:600">Join</div></a>`
@@ -1915,8 +1917,8 @@ async function loadForum(){
   try{
     const j=await forumCall('?ch='+S.fch); S.fthreads=j.threads||[];
     const list=S.fthreads.filter(t=>!isBlocked(t.tag));
-    el.innerHTML = list.length ? list.map(t=>`<div class="row" data-fthread="${esc(t.id)}" role="button"><div class="ic">💬</div><div class="mid"><div class="nm">${esc(t.title)}</div>
-      <div class="sub">${who(t.name,t.tag)} · ${ago(Math.floor(t.t/1000))}</div></div><div class="rt num"><div class="big">${t.replies}</div><div class="sm">${t.replies===1?'reply':'replies'}</div></div></div>`).join('')
+    el.innerHTML = list.length ? list.map(t=>`<div class="row${t.admin?' adm':''}" data-fthread="${esc(t.id)}" role="button"><div class="ic">${t.admin?'📌':'💬'}</div><div class="mid"><div class="nm">${esc(t.title)}</div>
+      <div class="sub">${who(t.name,t.tag,t.admin)} · ${ago(Math.floor(t.t/1000))}</div></div><div class="rt num"><div class="big">${t.replies}</div><div class="sm">${t.replies===1?'reply':'replies'}</div></div></div>`).join('')
       : `<div class="empty">No posts here yet. Start the conversation!</div>`;
   }catch(e){ el.innerHTML=`<div class="empty">Couldn’t open the forum (${esc(e.message)}).<br><button class="chip" id="fRetry" style="margin-top:10px">Try again</button></div>`; }
 }
@@ -1939,12 +1941,12 @@ async function openThread(id){
   try{
     const j=await forumCall('?thread='+encodeURIComponent(id)); if(S.fthread!==id) return;
     const p=j.post, reps=(j.replies||[]).filter(r=>!isBlocked(r.tag));
-    const acts=(pid,tag)=>`<div class="tact" style="margin-top:6px">${tag===S.mytag?'<button disabled style="opacity:.6">Your post</button>':`<button data-freport="${esc(pid)}">Report</button><button data-fblock="${esc(tag)}">Block</button>`}${S.adminKey?`<button data-fdel="${esc(pid)}" style="color:var(--red)">Delete</button><button data-fban="${esc(tag)}" style="color:var(--red)">Ban</button>`:''}</div>`;
+    const acts=(pid,tag)=>`<div class="tact" style="margin-top:6px">${tag===S.mytag?'<button disabled style="opacity:.6">Your post</button>':`<button data-freport="${esc(pid)}">Report</button><button data-fblock="${esc(tag)}">Block</button>`}${S.adminKey?`<button data-fdel="${esc(pid)}" style="color:var(--red)">Delete</button>${tag===S.mytag?'':`<button data-fban="${esc(tag)}" style="color:var(--red)">Ban</button>`}`:''}</div>`;
     $('#fthreadBody').innerHTML=`<h3 style="font-size:19px">${esc(p.title)}</h3>
-      <div class="sub" style="margin-top:4px">${who(p.name,p.tag)} · ${ago(Math.floor(p.t/1000))}</div>
+      <div class="sub" style="margin-top:4px">${who(p.name,p.tag,p.admin)} · ${ago(Math.floor(p.t/1000))}</div>
       <div style="white-space:pre-wrap;line-height:1.55;margin-top:10px;font-size:15px">${esc(p.body)}</div>${acts(p.id,p.tag)}
       <h2 class="sec" style="margin-top:18px">Replies <span>${reps.length}</span></h2>
-      <div class="list">${reps.map(r=>`<div class="pcard"><div class="sub">${who(r.name,r.tag)} · ${ago(Math.floor(r.t/1000))}</div><div style="white-space:pre-wrap;line-height:1.5;margin-top:6px">${esc(r.body)}</div>${acts(r.id,r.tag)}</div>`).join('') || '<p class="note" style="margin-top:0">No replies yet.</p>'}</div>
+      <div class="list">${reps.map(r=>`<div class="pcard${r.admin?' adm':''}"><div class="sub">${who(r.name,r.tag,r.admin)} · ${ago(Math.floor(r.t/1000))}</div><div style="white-space:pre-wrap;line-height:1.5;margin-top:6px">${esc(r.body)}</div>${acts(r.id,r.tag)}</div>`).join('') || '<p class="note" style="margin-top:0">No replies yet.</p>'}</div>
       ${rulesBlock()}
       <div class="form"><label>Your name<input id="fName" maxlength="16" value="${esc(S.fname)}" placeholder="e.g. Zezima"></label>
         <label>Reply<textarea id="fBody" maxlength="1000" placeholder="Write a reply…"></textarea></label></div>
@@ -1960,8 +1962,8 @@ async function forumSubmit(kind, btn){
   if(!forumPrecheck()) return;
   btn.disabled=true; const old=btn.textContent; btn.textContent='Sending…';
   try{
-    if(kind==='post'){ const j=await forumCall('',{action:'post', ch:S.fch, name:S.fname, title:$('#fTitle').value, body:$('#fBody').value, agree:true}); if(j.tag){ S.mytag=j.tag; save('gl_mytag',j.tag); } closeSheet(); toast('Posted!'); await loadForum(); openThread(j.id); }
-    else { const tid=btn.dataset.thread; const j=await forumCall('',{action:'reply', thread:tid, name:S.fname, body:$('#fBody').value, agree:true}); if(j.tag){ S.mytag=j.tag; save('gl_mytag',j.tag); } toast('Reply posted'); openThread(tid); loadForum(); }
+    if(kind==='post'){ const j=await forumCall('',{action:'post', ch:S.fch, name:S.fname, title:$('#fTitle').value, body:$('#fBody').value, agree:true}); if(j.tag){ S.mytag=j.tag; save('gl_mytag',j.tag); } closeSheet(); toast(j.admin?'Posted as Admin 👑':'Posted!'); await loadForum(); openThread(j.id); }
+    else { const tid=btn.dataset.thread; const j=await forumCall('',{action:'reply', thread:tid, name:S.fname, body:$('#fBody').value, agree:true}); if(j.tag){ S.mytag=j.tag; save('gl_mytag',j.tag); } toast(j.admin?'Replied as Admin 👑':'Reply posted'); openThread(tid); loadForum(); }
   }catch(e){ toast(e.message); btn.disabled=false; btn.textContent=old; }
 }
 
@@ -2019,14 +2021,24 @@ function openAbout(){
     <div id="bkArea"></div>
     <h4>Forum</h4>
     <p style="margin-top:0">Name: <b style="color:var(--text)">${esc(S.fname||'not set')}</b> · Blocked people: <b style="color:var(--text)">${S.blocked.length}</b>${S.blocked.length?' <button class="chip" id="fUnblock">Unblock all</button>':''}</p>
-    <div class="form" style="margin-top:6px"><label>Admin key (only for the app owner — lets you delete posts and ban people)<input id="adminIn" type="password" value="${esc(S.adminKey)}" autocomplete="off"></label></div>
+    <div class="form" style="margin-top:6px"><label>Admin key (only for the app owner — gives your posts an Admin badge and lets you delete posts and ban people)<input id="adminIn" type="password" value="${esc(S.adminKey)}" autocomplete="off"></label></div>
+    <p id="adminStat" style="margin-top:6px;font-size:13px">${S.adminKey?'Key saved on this phone.':''}</p>
     <h4>About</h4>
     <p style="margin-top:0">Free, fan-made companion for Old School RuneScape. Not affiliated with or endorsed by Jagex Ltd. Old School RuneScape is a trademark of Jagex Ltd.</p>
     <p>Prices come from the <a href="${WIKI}/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices API</a> and refresh every minute. Quests, drop tables and item images come from the <a href="${WIKI}" target="_blank" rel="noopener">OSRS Wiki</a>. Player stats come from the official hiscores via <a href="https://wiseoldman.net" target="_blank" rel="noopener">Wise Old Man</a>.</p>
     <p><b style="color:var(--text)">How flips are figured:</b> buy at the insta-sell price, sell at the insta-buy price, minus the 2% GE tax (capped at 5M per item, none under 50 gp, bonds exempt). Always check in-game before big offers.</p>
     <p>Everything you save stays on this phone unless you make a backup. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p></div>
     <div class="btns"><button class="btn" id="closeSheet">Close</button></div>`);
-  $('#adminIn').onchange=e=>{ S.adminKey=e.target.value.trim(); save('gl_admin',S.adminKey); toast(S.adminKey?'Admin key saved on this phone':'Admin key removed'); };
+  $('#adminIn').onchange=async e=>{
+    S.adminKey=e.target.value.trim(); save('gl_admin',S.adminKey);
+    const st=$('#adminStat');
+    if(!S.adminKey){ st.textContent=''; toast('Admin key removed'); return; }
+    if(!FORUM_URL){ st.textContent='Key saved. It gets checked once the app is online.'; return; }
+    st.textContent='Checking…';
+    try{ const j=await forumCall('',{action:'check'}); if(j.tag){ S.mytag=j.tag; save('gl_mytag',j.tag); }
+      st.innerHTML='<b style="color:var(--green)">✓ You’re the admin.</b> Your forum posts will show an Admin badge.'; toast('You’re the admin 👑'); }
+    catch(err){ st.innerHTML='<b style="color:var(--red)">'+esc(err.message)+'</b>'; }
+  };
   $('#bkFile').onchange=async e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; restoreBackup(await f.text()); e.target.value=''; };
 }
 
