@@ -294,6 +294,17 @@ body.appclosed{overflow:hidden}
 .closebox.on{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
 .closebox input{margin-top:8px}
 .btn.danger{color:var(--red);border-color:var(--red)}
+#annBar{position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:210;max-width:560px;margin:0 auto;background:var(--card2);border:1px solid var(--gold);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.55);padding:11px 14px 13px;overflow:hidden;transform:translateY(-140%);transition:transform .3s ease;cursor:pointer}
+#annBar.on{transform:none}
+#annBar b{display:block;font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+#annBar span{display:block;margin-top:3px;font-size:15px;line-height:1.4;color:var(--text);overflow-wrap:anywhere}
+#annBar i{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--gold);transform-origin:left}
+#annBar.on i{animation:annt linear forwards}
+@keyframes annt{to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){#annBar{transition:none}#annBar.on i{animation:none}}
+.annsecs{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.annsecs input{width:76px;flex:none;padding:8px 10px}
+.annsecs span{font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -2314,8 +2325,31 @@ function renderClosed(){
     <div class="btns"><button class="btn pri" id="closedRetry">Check again</button>${S.isAdmin&&S.asPlayer?'<button class="btn" id="closedBack">Back to admin view</button>':''}</div>`;
 }
 function readState(r){
-  const h=r && r.headers && r.headers.get('X-GL-State'); if(h==null) return;
-  try{ applyClosed(h==='0' ? null : JSON.parse(decodeURIComponent(h))); }catch(e){}
+  if(!r || !r.headers) return;
+  const h=r.headers.get('X-GL-State');
+  if(h!=null){ try{ applyClosed(h==='0' ? null : JSON.parse(decodeURIComponent(h))); }catch(e){} }
+  const a=r.headers.get('X-GL-Ann');
+  if(a){ try{ showAnn(JSON.parse(decodeURIComponent(a))); }catch(e){} }
+}
+// A message from the admin: slides in at the top of everyone's screen, once per phone, for the time the admin picked.
+S.annSeen = load('gl_annseen', 0);
+function showAnn(a, force){
+  if(!a || !a.id || !a.msg || (!force && a.id<=S.annSeen)) return;
+  S.annSeen=Math.max(S.annSeen, a.id); save('gl_annseen', S.annSeen);
+  const secs=Math.min(300, Math.max(3, +a.secs||10));
+  let el=$('#annBar');
+  if(!el){ el=document.createElement('div'); el.id='annBar'; el.setAttribute('role','alert'); el.title='Tap to close';
+    el.addEventListener('click',()=>{ el.classList.remove('on'); clearTimeout(showAnn.t); }); document.body.appendChild(el); }
+  el.innerHTML=`<b>Message from Grand Ledger</b><span>${esc(a.msg)}</span><i style="animation-duration:${secs}s"></i>`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(showAnn.t); showAnn.t=setTimeout(()=>el.classList.remove('on'), secs*1000);
+}
+async function sendAnn(){
+  const msg=($('#admAnnMsg')||{}).value?.trim()||'', secs=Math.min(300, Math.max(3, Math.round(+($('#admAnnSecs')||{}).value||10)));
+  if(msg.length<2){ toast('Type a message first'); return; }
+  if(!confirm(`Show this to everyone for ${secs} seconds?\n\n“${msg}”`)) return;
+  try{ const j=await forumCall('',{action:'announce', msg, secs}); $('#admAnnMsg').value=''; showAnn(j.ann, true); toast('Sent to everyone'); }
+  catch(e){ toast(e.message); }
 }
 async function setClosed(on){
   const msg = on ? (($('#admCloseMsg')||{}).value||'').trim() : '';
@@ -2336,6 +2370,7 @@ async function loadConfig(){
     if(j.discord) DISCORD_INVITE=j.discord;
     if(Array.isArray(j.hidden)){ S.hidden=j.hidden; save('gl_hidden',S.hidden); }
     if(j.closed) applyClosed(j.closed);
+    if(j.ann) showAnn(j.ann);
     if(S.tab==='forum') renderForumShell();
   }catch(e){}
   applyHidden();
@@ -2362,6 +2397,11 @@ function renderAdminTools(){
       : `<b style="color:var(--text)">Close the app</b><p class="note" style="margin-top:4px">Shuts Grand Ledger for everyone except you until you open it again. Players see a “closed” screen with your message, and the forum stops taking posts. Their saved stuff isn’t touched.</p>
          <input id="admCloseMsg" maxlength="160" placeholder="Message for players (optional), e.g. Back in 10 minutes">
          <div class="btns"><button class="btn danger" id="admClose">Close the app for everyone</button></div>`}</div>
+    <div class="closebox"><b style="color:var(--text)">Message everyone</b><p class="note" style="margin-top:4px">Pops up at the top of everyone’s screen. People with the app open see it within a minute, and anyone who opens it in the next 30 minutes sees it too. Each phone sees it once.</p>
+      <input id="admAnnMsg" maxlength="200" placeholder="e.g. New feature: GE offer slots in the Budget planner!">
+      <div class="annsecs"><span>Show for</span><input id="admAnnSecs" type="number" inputmode="numeric" min="3" max="300" value="10"><span>seconds</span>
+        ${[5,10,30,60].map(n=>`<button class="chip" data-annsecs="${n}">${n}s</button>`).join('')}</div>
+      <div class="btns"><button class="btn pri" id="admAnn">Send to everyone</button></div></div>
     <div class="btns" style="margin-top:0"><button class="btn pri" id="admStats">📊 Site stats: who’s using the app</button></div>
     <p style="margin-top:0">Tick a page to hide it. Everyone else sees “Page being worked on”. You still see it, with a gold banner on top.</p>
     <div>${PAGES.map(([id,n])=>`<label class="admrow"><input type="checkbox" data-hidepage="${id}" ${S.hidden.includes(id)?'checked':''}>${esc(n)}</label>`).join('')}</div>
@@ -2903,6 +2943,8 @@ function openAbout(){
   $('#admTools').onclick=async e=>{
     const t=e.target;
     if(t.id==='admClose'){ setClosed(true); return; }
+    if(t.id==='admAnn'){ sendAnn(); return; }
+    if(t.dataset && t.dataset.annsecs){ $('#admAnnSecs').value=t.dataset.annsecs; return; }
     if(t.id==='admOpen'){ setClosed(false); return; }
     if(t.id==='admSave'){ const hidden=[...document.querySelectorAll('[data-hidepage]')].filter(c=>c.checked).map(c=>c.dataset.hidepage);
       t.disabled=true; t.textContent='Saving…';

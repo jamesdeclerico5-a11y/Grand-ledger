@@ -80,6 +80,7 @@ async function prices(request, env, url, ctx) {
     // tell the app whether it's open (it asks for prices every minute anyway)
     const st = await closedState(env), out = new Response(res.body, res);
     out.headers.set('X-GL-State', st.on ? encodeURIComponent(JSON.stringify(st)) : '0');
+    const ann = await activeAnn(env); if (ann) out.headers.set('X-GL-Ann', encodeURIComponent(JSON.stringify(ann)));
     return out;
   }
   const m = rest.match(/^(v1|v2)\/(latest|5m|1h|24h|mapping|timeseries)$/);
@@ -135,23 +136,31 @@ async function hiddenPages(env) {
     return Array.isArray(list) ? list.filter(k => PAGE_KEYS.includes(k)) : [];
   } catch (e) { return []; }
 }
-// "Close the app" switch: while it's on, players see a closed screen and can't post. Remembered for 10 s per server.
-let closedCache = { at: 0, v: null };
-async function closedState(env) {
-  if (!env.DB) return { on: false };
-  if (closedCache.v && Date.now() - closedCache.at < 10000) return closedCache.v;
-  let v = { on: false };
+// Live switches the admin flips: "close the app" (players see a closed screen and can't post) and
+// "message everyone" (a note at the top of every screen, for as many seconds as the admin picks). Remembered for 10 s per server.
+const ANN_MS = 30 * 60e3;   // a message reaches anyone who opens the app within 30 minutes of it being sent
+let liveCache = { at: 0, v: null };
+async function liveState(env) {
+  if (!env.DB) return { closed: { on: false }, ann: null };
+  if (liveCache.v && Date.now() - liveCache.at < 10000) return liveCache.v;
+  const v = { closed: { on: false }, ann: null };
   try {
     await ensureSchema(env);
-    const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'closed'").first();
-    if (row) { const j = JSON.parse(row.v); v = { on: !!j.on, msg: String(j.msg || ''), at: +j.at || 0 }; }
+    const { results } = await env.DB.prepare("SELECT k, v FROM settings WHERE k IN ('closed', 'announce')").all();
+    for (const row of results) {
+      const j = JSON.parse(row.v);
+      if (row.k === 'closed') v.closed = { on: !!j.on, msg: String(j.msg || ''), at: +j.at || 0 };
+      if (row.k === 'announce' && j.id && j.msg) v.ann = { id: +j.id, msg: String(j.msg), at: +j.at || +j.id, secs: Math.min(300, Math.max(3, +j.secs || 10)) };
+    }
   } catch (e) { }
-  closedCache = { at: Date.now(), v };
+  liveCache = { at: Date.now(), v };
   return v;
 }
+async function closedState(env) { return (await liveState(env)).closed; }
+async function activeAnn(env) { const a = (await liveState(env)).ann; return a && Date.now() - a.at < ANN_MS ? a : null; }
 async function config(env) {
   const discord = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(env.DISCORD_INVITE || '') ? env.DISCORD_INVITE : '';
-  return json({ discord, hidden: await hiddenPages(env), adminReady: !!adminKey(env), closed: await closedState(env) });
+  return json({ discord, hidden: await hiddenPages(env), adminReady: !!adminKey(env), closed: await closedState(env), ann: await activeAnn(env) });
 }
 
 async function forum(request, env, url, ctx) {
@@ -206,8 +215,19 @@ async function forum(request, env, url, ctx) {
     if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403);
     const v = { on: !!b.on, msg: b.on ? clean(b.msg, 160).replace(/[<>]/g, '').replace(/\s+/g, ' ') : '', at: now };
     await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('closed', ?)").bind(JSON.stringify(v)).run();
-    closedCache = { at: Date.now(), v };
+    liveCache = { at: 0, v: null };
     return json({ ok: true, closed: v });
+  }
+  // Message everyone (admin only): shows at the top of every screen for the number of seconds picked (3 to 300).
+  if (b.action === 'announce') {
+    if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403);
+    const msg = clean(b.msg, 200).replace(/[<>]/g, '').replace(/\s+/g, ' ');
+    if (msg.length < 2) return json({ error: 'Type a message first.' }, 400);
+    const secs = Math.min(300, Math.max(3, Math.round(+b.secs || 10)));   // how long it stays on screen
+    const a = { id: now, msg, at: now, secs };
+    await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('announce', ?)").bind(JSON.stringify(a)).run();
+    liveCache = { at: 0, v: null };
+    return json({ ok: true, ann: a });
   }
   // While the app is closed, only the admin can post, reply, like or report.
   if (!isAdmin && ['post', 'reply', 'like', 'report'].includes(b.action) && (await closedState(env)).on)
