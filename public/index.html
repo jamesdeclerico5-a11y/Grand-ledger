@@ -279,6 +279,21 @@ canvas{width:100%;height:170px;display:block;background:var(--card);border:1px s
 .ptable{width:100%;font-size:13px;border-collapse:collapse;margin-top:8px}.ptable td{padding:6px 0;border-bottom:1px solid var(--line)}.ptable td:last-child{text-align:right}
 .about h4{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin:18px 0 8px}
 textarea{font:inherit;font-size:12px;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%;min-height:90px}
+#closedScreen{position:fixed;inset:0;z-index:200;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 26px calc(30px + env(safe-area-inset-bottom))}
+body.appclosed #closedScreen{display:flex}
+body.appclosed{overflow:hidden}
+#closedScreen .cgob{width:96px;height:96px;background:var(--gobimg) center/contain no-repeat;image-rendering:pixelated;margin-bottom:16px}
+#closedScreen h2{font-size:22px;color:var(--gold2)}
+#closedScreen p{color:var(--muted);font-size:15px;line-height:1.5;margin-top:10px;max-width:420px}
+#closedScreen .cmsg{color:var(--text);font-size:16px;margin-top:14px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere}
+#closedScreen .btns{width:100%;max-width:320px;flex-direction:column}
+#closedBar{display:none;width:100%;margin-top:10px;align-items:center;justify-content:center;gap:8px;background:var(--red);color:#fff;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:800}
+#closedBar.on{display:flex}
+#closedBar span{background:rgba(0,0,0,.2);border-radius:999px;padding:2px 8px;font-weight:700}
+.closebox{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;background:var(--card)}
+.closebox.on{border-color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
+.closebox input{margin-top:8px}
+.btn.danger{color:var(--red);border-color:var(--red)}
 </style>
 </head>
 <body>
@@ -293,9 +308,11 @@ textarea{font:inherit;font-size:12px;color:var(--text);background:var(--bg2);bor
     <div class="status"><span class="dot" id="dot"></span><span id="upd">Loading…</span></div>
     <button class="iconbtn" id="aboutBtn" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
+<button id="closedBar" type="button">The app is closed for players <span>Open it again</span></button>
 <button id="asPlayer" type="button">👁 Viewing the app as a player <span>Tap to exit</span></button>
 </header>
 
+<div id="closedScreen" role="alertdialog" aria-labelledby="closedTitle"></div>
 <main>
   <!-- HOME -->
   <section class="view on" id="v-home">
@@ -832,7 +849,7 @@ async function refresh(){
       S.items.forEach(it=>{ S.map[it.id]=it; S.byName[it.name.toLowerCase()]=it; });
     }
     let l,h,m;
-    try{ if(!HOSTED) throw 0; const r=await fetch('/api/prices/bundle',{cache:'no-store', headers:pingHeaders()}); if(!r.ok) throw 0; const j=await r.json(); l=j.latest; h=j.h1; m=j.m5; if(!l||!l.data) throw 0; }
+    try{ if(!HOSTED) throw 0; const r=await fetch('/api/prices/bundle',{cache:'no-store', headers:pingHeaders()}); readState(r); if(!r.ok) throw 0; const j=await r.json(); l=j.latest; h=j.h1; m=j.m5; if(!l||!l.data) throw 0; }
     catch(e){ S.lastPing=0; pingAlone(); [l,h,m] = await Promise.all([api('/latest'), api('/1h'), api('/5m')]); }
     S.latest = dataOf(l)||{}; S.h1 = dataOf(h)||{}; S.m5 = dataOf(m)||{};
     const ts = h.timestamp || Math.floor(Date.now()/3600000)*3600 - 3600;
@@ -2274,6 +2291,38 @@ function applyHidden(){
   PAGES.forEach(([id])=>{ const el=document.getElementById(id); if(!el) return; const h=S.hidden.includes(id);
     el.classList.toggle('wip', h && !adminView()); el.classList.toggle('wip-adm', h && adminView()); });
   const pill=$('#asPlayer'); if(pill) pill.classList.toggle('on', S.isAdmin && S.asPlayer);
+  renderClosed();
+}
+// Close the whole app for everyone but the admin, until the admin opens it again.
+S.closed = load('gl_closed', null);
+function applyClosed(st){
+  const was = JSON.stringify(S.closed);
+  S.closed = st && st.on ? {on:true, msg:String(st.msg||''), at:+st.at||0} : null;
+  save('gl_closed', S.closed); renderClosed();
+  if($('#admTools') && was!==JSON.stringify(S.closed)) renderAdminTools();
+}
+function renderClosed(){
+  const shut = !!S.closed && !adminView();
+  document.body.classList.toggle('appclosed', shut);
+  const bar=$('#closedBar'); if(bar) bar.classList.toggle('on', !!S.closed && adminView());
+  const el=$('#closedScreen'); if(!el) return;
+  if(!shut){ el.innerHTML=''; return; }
+  const since = S.closed.at ? new Date(S.closed.at).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : '';
+  el.innerHTML=`<div class="cgob"></div><h2 id="closedTitle">Grand Ledger is closed</h2>
+    ${S.closed.msg?`<div class="cmsg">${esc(S.closed.msg)}</div>`:''}
+    <p>We’re doing some work on the app. It’ll open again soon, and everything saved on your phone is safe.${since?`<br><span style="color:var(--dim);font-size:13px">Closed since ${esc(since)}</span>`:''}</p>
+    <div class="btns"><button class="btn pri" id="closedRetry">Check again</button>${S.isAdmin&&S.asPlayer?'<button class="btn" id="closedBack">Back to admin view</button>':''}</div>`;
+}
+function readState(r){
+  const h=r && r.headers && r.headers.get('X-GL-State'); if(h==null) return;
+  try{ applyClosed(h==='0' ? null : JSON.parse(decodeURIComponent(h))); }catch(e){}
+}
+async function setClosed(on){
+  const msg = on ? (($('#admCloseMsg')||{}).value||'').trim() : '';
+  if(on && !confirm('Close Grand Ledger for everyone until you open it again?')) return;
+  try{ const j=await forumCall('',{action:'close', on, msg}); applyClosed(j.closed); renderAdminTools();
+    toast(on?'The app is closed for players':'The app is open again'); }
+  catch(e){ toast(e.message); }
 }
 function setAsPlayer(on){
   S.asPlayer=!!on && S.isAdmin; applyHidden();
@@ -2286,6 +2335,7 @@ async function loadConfig(){
   try{ const r=await fetch('/api/config',{cache:'no-store'}); const j=await r.json();
     if(j.discord) DISCORD_INVITE=j.discord;
     if(Array.isArray(j.hidden)){ S.hidden=j.hidden; save('gl_hidden',S.hidden); }
+    if(j.closed) applyClosed(j.closed);
     if(S.tab==='forum') renderForumShell();
   }catch(e){}
   applyHidden();
@@ -2304,7 +2354,14 @@ async function checkAdmin(){
 function renderAdminTools(){
   const el=$('#admTools'); if(!el) return;
   if(!S.isAdmin){ el.innerHTML=''; return; }
+  const since = S.closed&&S.closed.at ? new Date(S.closed.at).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}) : '';
   el.innerHTML=`<h4>Admin tools 👑</h4>
+    <div class="closebox ${S.closed?'on':''}">${S.closed
+      ? `<b style="color:var(--red)">The app is closed for players</b><p class="note" style="margin-top:4px">Since ${esc(since)}.${S.closed.msg?` Message: “${esc(S.closed.msg)}”`:''} You can still use everything. Players see the closed screen and can’t post.</p>
+         <div class="btns"><button class="btn pri" id="admOpen">Open the app again</button></div>`
+      : `<b style="color:var(--text)">Close the app</b><p class="note" style="margin-top:4px">Shuts Grand Ledger for everyone except you until you open it again. Players see a “closed” screen with your message, and the forum stops taking posts. Their saved stuff isn’t touched.</p>
+         <input id="admCloseMsg" maxlength="160" placeholder="Message for players (optional), e.g. Back in 10 minutes">
+         <div class="btns"><button class="btn danger" id="admClose">Close the app for everyone</button></div>`}</div>
     <div class="btns" style="margin-top:0"><button class="btn pri" id="admStats">📊 Site stats: who’s using the app</button></div>
     <p style="margin-top:0">Tick a page to hide it. Everyone else sees “Page being worked on”. You still see it, with a gold banner on top.</p>
     <div>${PAGES.map(([id,n])=>`<label class="admrow"><input type="checkbox" data-hidepage="${id}" ${S.hidden.includes(id)?'checked':''}>${esc(n)}</label>`).join('')}</div>
@@ -2845,6 +2902,8 @@ function openAbout(){
   $('#pushBox').onchange=e=>{ const c=e.target.closest('[data-pushpref]'); if(!c) return; S.pushPrefs[c.dataset.pushpref]=c.checked; save('gl_pushprefs',S.pushPrefs); syncPush().catch(err=>toast(err.message)); };
   $('#admTools').onclick=async e=>{
     const t=e.target;
+    if(t.id==='admClose'){ setClosed(true); return; }
+    if(t.id==='admOpen'){ setClosed(false); return; }
     if(t.id==='admSave'){ const hidden=[...document.querySelectorAll('[data-hidepage]')].filter(c=>c.checked).map(c=>c.dataset.hidepage);
       t.disabled=true; t.textContent='Saving…';
       try{ const j=await forumCall('',{action:'pages',hidden}); S.hidden=j.hidden||[]; save('gl_hidden',S.hidden); applyHidden();
@@ -2910,6 +2969,9 @@ document.addEventListener('click', e=>{
   const t=T.closest('button'); if(!t) return;
   if(t.id==='closeSheet'){ closeSheet(); return; }
   if(t.id==='statsRefresh'||t.id==='statsRefresh2'){ loadStats(true); return; }
+  if(t.id==='closedRetry'){ t.textContent='Checking…'; loadConfig().then(()=>{ if(S.closed) toast('Still closed. Try again in a bit.'); else toast('We’re open!'); refresh(); }); return; }
+  if(t.id==='closedBack'){ setAsPlayer(false); return; }
+  if(t.closest && t.closest('#closedBar')){ if(confirm('Open Grand Ledger again for everyone?')) setClosed(false); return; }
   if(t.dataset.sltask!=null){ openSlayerTask(+t.dataset.sltask); return; }
   if(t.dataset.friend){ openFriend(t.dataset.friend); return; }
   if(slayerClick(t) || friendsClick(t)) return;
@@ -3029,7 +3091,7 @@ setInterval(()=>{ if(S.tab==='saved') renderPort(); },30000);
 $('#rsn').value=S.rsn||'';
 { const t=load('gl_tab','home'); if(['home','market','player','timers','saved','forum'].includes(t)) setTab(t); }
 if(location.search){ const h=location.href; history.replaceState(null,'','/'); setTimeout(()=>handleOpen(h),0); }
-applyHidden(); loadConfig(); if(S.adminKey) checkAdmin();
+applyHidden(); renderClosed(); loadConfig(); if(S.adminKey) checkAdmin();
 setInterval(loadConfig, 5*60e3);
 renderPlayerInfo(); renderSkills(); renderBosses();
 renderRuns(); renderTimerCats(); renderTimers(); renderWatch(); renderAlerts();

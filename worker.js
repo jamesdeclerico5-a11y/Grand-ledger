@@ -71,12 +71,16 @@ async function prices(request, env, url, ctx) {
   const get = async p => { const r = await fetch(`${PRICE_API}/v2/osrs/${p}`, { headers: { 'User-Agent': UA } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
   if (rest === 'bundle') {
     // latest + last hour + last 5 minutes in one go (what the app needs every minute)
-    return cached(request, 55, async () => {
+    const res = await cached(request, 55, async () => {
       try {
         const [l, h, m] = await Promise.all([get('latest'), get('1h'), get('5m')]);
         return new Response(`{"latest":${l},"h1":${h},"m5":${m}}`, { headers: JSON_H });
       } catch (e) { return json({ error: 'prices unavailable' }, 502); }
     }, ctx);
+    // tell the app whether it's open (it asks for prices every minute anyway)
+    const st = await closedState(env), out = new Response(res.body, res);
+    out.headers.set('X-GL-State', st.on ? encodeURIComponent(JSON.stringify(st)) : '0');
+    return out;
   }
   const m = rest.match(/^(v1|v2)\/(latest|5m|1h|24h|mapping|timeseries)$/);
   if (!m || url.search.length > 120) return json({ error: 'bad path' }, 404);
@@ -131,9 +135,23 @@ async function hiddenPages(env) {
     return Array.isArray(list) ? list.filter(k => PAGE_KEYS.includes(k)) : [];
   } catch (e) { return []; }
 }
+// "Close the app" switch: while it's on, players see a closed screen and can't post. Remembered for 10 s per server.
+let closedCache = { at: 0, v: null };
+async function closedState(env) {
+  if (!env.DB) return { on: false };
+  if (closedCache.v && Date.now() - closedCache.at < 10000) return closedCache.v;
+  let v = { on: false };
+  try {
+    await ensureSchema(env);
+    const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'closed'").first();
+    if (row) { const j = JSON.parse(row.v); v = { on: !!j.on, msg: String(j.msg || ''), at: +j.at || 0 }; }
+  } catch (e) { }
+  closedCache = { at: Date.now(), v };
+  return v;
+}
 async function config(env) {
   const discord = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(env.DISCORD_INVITE || '') ? env.DISCORD_INVITE : '';
-  return json({ discord, hidden: await hiddenPages(env), adminReady: !!adminKey(env) });
+  return json({ discord, hidden: await hiddenPages(env), adminReady: !!adminKey(env), closed: await closedState(env) });
 }
 
 async function forum(request, env, url, ctx) {
@@ -182,6 +200,18 @@ async function forum(request, env, url, ctx) {
     }
   }
   if (b.action === 'check') return json({ ok: true, admin: isAdmin, tag });
+
+  // Close / reopen the whole app (admin only).
+  if (b.action === 'close') {
+    if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403);
+    const v = { on: !!b.on, msg: b.on ? clean(b.msg, 160).replace(/[<>]/g, '').replace(/\s+/g, ' ') : '', at: now };
+    await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('closed', ?)").bind(JSON.stringify(v)).run();
+    closedCache = { at: Date.now(), v };
+    return json({ ok: true, closed: v });
+  }
+  // While the app is closed, only the admin can post, reply, like or report.
+  if (!isAdmin && ['post', 'reply', 'like', 'report'].includes(b.action) && (await closedState(env)).on)
+    return json({ error: 'Grand Ledger is closed right now. Try again later.' }, 503);
 
   // Admin-only tools: hide pages, see and lift bans.
   if (b.action === 'stats') { if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403); return json(await siteStats(env, client)); }
