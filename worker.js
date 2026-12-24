@@ -1,14 +1,15 @@
 // Grand Ledger — Cloudflare Worker.
 // Serves the app (files in /public) plus three small helpers:
 //   /api/players  live OSRS player count (read from the official homepage)
-//   /api/wiki     backup route to OSRS Wiki pages, if a phone can't reach the wiki directly
+//   /api/prices   GE prices from the OSRS Wiki, cached so the wiki isn't hit by every phone
+//   /api/wiki     OSRS Wiki pages (quests, drop tables, Slayer tasks), cached for an hour
 //   /api/forum    the community forum, stored in a D1 database
 //   /api/config   settings the app reads (your Discord invite)
 // and /.well-known/assetlinks.json for the Play Store app (pasted into the ASSETLINKS variable).
 
 const JSON_H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
 const CHANNELS = ['general', 'flipping', 'skilling', 'bossing', 'quests', 'feedback'];
-const UA = 'Grand Ledger fan app by Tinker Hollow (non-commercial)';
+const UA = 'GrandLedger/1.0 (free, non-commercial OSRS fan app by Tinker Hollow; https://grand-ledger.tinkerhallow.workers.dev)';
 const LINK_RX = /(https?:\/\/|www\.|discord\.gg|\b[a-z0-9-]+\.(com|net|org|gg|io|co|xyz|ru|me)\b)/i;
 const NAME_RX = /^[A-Za-z0-9 _-]{2,16}$/;
 const POST_GAP_MS = 20000;   // one post or reply every 20 seconds per person
@@ -56,6 +57,33 @@ async function cached(request, ttl, make, ctx) {
   let res = await make();
   if (res.ok) { res = new Response(res.body, res); res.headers.set('Cache-Control', `public, max-age=${ttl}`); ctx.waitUntil(cache.put(key, res.clone())); }
   return res;
+}
+
+/* GE prices, shared through Cloudflare's cache so the OSRS Wiki sees about one request per minute
+   per Cloudflare location, however many people have the app open. */
+const PRICE_API = 'https://prices.runescape.wiki/api';
+const PRICE_TTL = { latest: 60, '5m': 60, '1h': 300, '24h': 600, mapping: 21600, timeseries: 300 };
+async function prices(request, url, ctx) {
+  const rest = url.pathname.slice('/api/prices/'.length);
+  const get = async p => { const r = await fetch(`${PRICE_API}/v2/osrs/${p}`, { headers: { 'User-Agent': UA } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
+  if (rest === 'bundle') {
+    // latest + last hour + last 5 minutes in one go (what the app needs every minute)
+    return cached(request, 55, async () => {
+      try {
+        const [l, h, m] = await Promise.all([get('latest'), get('1h'), get('5m')]);
+        return new Response(`{"latest":${l},"h1":${h},"m5":${m}}`, { headers: JSON_H });
+      } catch (e) { return json({ error: 'prices unavailable' }, 502); }
+    }, ctx);
+  }
+  const m = rest.match(/^(v1|v2)\/(latest|5m|1h|24h|mapping|timeseries)$/);
+  if (!m || url.search.length > 120) return json({ error: 'bad path' }, 404);
+  const ttl = m[2] === '1h' && url.searchParams.has('timestamp') ? 86400 : PRICE_TTL[m[2]];
+  return cached(request, ttl, async () => {
+    try {
+      const r = await fetch(`${PRICE_API}/${m[1]}/osrs/${m[2]}${url.search}`, { headers: { 'User-Agent': UA } });
+      return new Response(await r.text(), { status: r.ok ? 200 : 502, headers: JSON_H });
+    } catch (e) { return json({ error: 'prices unavailable' }, 502); }
+  }, ctx);
 }
 
 async function players() {
@@ -447,6 +475,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: { ...JSON_H, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
     if (url.pathname === '/api/players') return cached(request, 60, players, ctx);
     if (url.pathname === '/api/wiki') return cached(request, 3600, () => wiki(url), ctx);
+    if (url.pathname.startsWith('/api/prices/')) return prices(request, url, ctx);
     if (url.pathname === '/api/forum') return forum(request, env, url, ctx);
     if (url.pathname.startsWith('/api/push/')) return pushApi(request, env, url);
     if (url.pathname === '/api/config') return config(env);

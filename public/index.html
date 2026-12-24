@@ -780,9 +780,13 @@ const xpFor = l => XP[Math.max(1,Math.min(126,l))];
 function levelFor(xp){ let l=1; while(l<126 && XP[l+1]<=xp) l++; return l; }
 
 /* ================= PRICE API ================= */
+// When the app is online, prices come through our own cached server first (so the wiki gets one
+// request a minute in total, not one per phone); the wiki itself is only a backup.
+const HOSTED = location.protocol.startsWith('http');
 async function api(pathFor){
   let lastErr;
-  for(const b of API_BASES){
+  const bases = HOSTED ? [{v:2, base:'/api/prices/v2'}, ...API_BASES] : API_BASES;
+  for(const b of bases){
     const p = typeof pathFor==='function' ? pathFor(b.v) : pathFor;
     try{ const r = await fetch(b.base+p, {cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); }
     catch(e){ lastErr=e; }
@@ -818,7 +822,9 @@ async function refresh(){
       S.items = await loadMapping();
       S.items.forEach(it=>{ S.map[it.id]=it; S.byName[it.name.toLowerCase()]=it; });
     }
-    const [l,h,m] = await Promise.all([api('/latest'), api('/1h'), api('/5m')]);
+    let l,h,m;
+    try{ if(!HOSTED) throw 0; const r=await fetch('/api/prices/bundle',{cache:'no-store'}); if(!r.ok) throw 0; const j=await r.json(); l=j.latest; h=j.h1; m=j.m5; if(!l||!l.data) throw 0; }
+    catch(e){ [l,h,m] = await Promise.all([api('/latest'), api('/1h'), api('/5m')]); }
     S.latest = dataOf(l)||{}; S.h1 = dataOf(h)||{}; S.m5 = dataOf(m)||{};
     const ts = h.timestamp || Math.floor(Date.now()/3600000)*3600 - 3600;
     if(ts!==S.h1ts){
@@ -1205,7 +1211,7 @@ function openSkill(k){
 /* ================= WIKI ================= */
 async function wikiParse(page){
   const direct=`${WIKI_API}?action=parse&format=json&formatversion=2&origin=*&prop=text&redirects=1&disableeditsection=1&disablelimitreport=1&page=${encodeURIComponent(page)}`;
-  const urls=[direct]; if(PLAYERS_URL) urls.push(`/api/wiki?page=${encodeURIComponent(page)}`);
+  const urls=PLAYERS_URL ? [`/api/wiki?page=${encodeURIComponent(page)}`, direct] : [direct]; // cached copy first
   let err;
   for(const u of urls){
     try{
