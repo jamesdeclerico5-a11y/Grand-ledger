@@ -1,0 +1,164 @@
+// Grand Ledger — Cloudflare Worker.
+// Serves the app (files in /public) plus three small helpers:
+//   /api/players  live OSRS player count (read from the official homepage)
+//   /api/wiki     backup route to OSRS Wiki pages, if a phone can't reach the wiki directly
+//   /api/forum    the community forum, stored in a D1 database
+//   /api/config   settings the app reads (your Discord invite)
+// and /.well-known/assetlinks.json for the Play Store app (pasted into the ASSETLINKS variable).
+
+const JSON_H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
+const CHANNELS = ['general', 'flipping', 'skilling', 'bossing', 'quests', 'feedback'];
+const UA = 'Grand Ledger fan app by Tinker Hollow (non-commercial)';
+const LINK_RX = /(https?:\/\/|www\.|discord\.gg|\b[a-z0-9-]+\.(com|net|org|gg|io|co|xyz|ru|me)\b)/i;
+const NAME_RX = /^[A-Za-z0-9 _-]{2,16}$/;
+const POST_GAP_MS = 20000;   // one post or reply every 20 seconds per person
+const IP_GAP_MS = 4000;      // and every 4 seconds per internet connection (shared wifi stays usable)
+const HIDE_AT_REPORTS = 3;   // a post hides itself after 3 different people report it
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, thread TEXT, ch TEXT NOT NULL, title TEXT, body TEXT NOT NULL,
+     name TEXT NOT NULL, tag TEXT NOT NULL, t INTEGER NOT NULL, last INTEGER, replies INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS posts_threads ON posts (ch, thread, hidden, last)`,
+  `CREATE INDEX IF NOT EXISTS posts_replies ON posts (thread, t)`,
+  `CREATE TABLE IF NOT EXISTS reports (post TEXT NOT NULL, who TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (post, who))`,
+  `CREATE TABLE IF NOT EXISTS ratelimit (k TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS bans (tag TEXT PRIMARY KEY, t INTEGER NOT NULL)`
+];
+let schemaReady = false;
+
+const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { ...JSON_H, 'Cache-Control': 'no-store', ...extra } });
+async function sha(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+const newId = () => Date.now().toString(36) + crypto.getRandomValues(new Uint32Array(1))[0].toString(36);
+
+async function cached(request, ttl, make, ctx) {
+  const cache = caches.default, key = new Request(request.url, { method: 'GET' });
+  const hit = await cache.match(key); if (hit) return hit;
+  let res = await make();
+  if (res.ok) { res = new Response(res.body, res); res.headers.set('Cache-Control', `public, max-age=${ttl}`); ctx.waitUntil(cache.put(key, res.clone())); }
+  return res;
+}
+
+async function players() {
+  try {
+    const r = await fetch('https://oldschool.runescape.com/', { headers: { 'User-Agent': UA } });
+    const m = (await r.text()).match(/currently\s*([\d,]+)\s*people\s*playing/i);
+    if (!m) return json({ error: 'count not found' }, 502);
+    return new Response(JSON.stringify({ players: Number(m[1].replace(/,/g, '')), at: Date.now() }), { headers: JSON_H });
+  } catch (e) { return json({ error: 'fetch failed' }, 502); }
+}
+
+async function wiki(url) {
+  const page = url.searchParams.get('page') || '';
+  if (!page || page.length > 150) return json({ error: 'bad page' }, 400);
+  const api = 'https://oldschool.runescape.wiki/api.php?action=parse&format=json&formatversion=2&prop=text&redirects=1'
+    + '&disableeditsection=1&disablelimitreport=1&page=' + encodeURIComponent(page);
+  try {
+    const r = await fetch(api, { headers: { 'User-Agent': UA } });
+    return new Response(await r.text(), { status: r.ok ? 200 : 502, headers: JSON_H });
+  } catch (e) { return json({ error: 'fetch failed' }, 502); }
+}
+
+async function forum(request, env, url) {
+  if (!env.DB) return json({ error: 'The forum database is not connected yet.' }, 503);
+  if (!schemaReady) { await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q))); schemaReady = true; }
+  const now = Date.now();
+
+  if (request.method === 'GET') {
+    const thread = url.searchParams.get('thread');
+    if (thread) {
+      const post = await env.DB.prepare('SELECT id, ch, title, body, name, tag, t, replies FROM posts WHERE id = ? AND thread IS NULL AND hidden = 0').bind(thread).first();
+      if (!post) return json({ error: 'That post was removed or does not exist.' }, 404);
+      const { results } = await env.DB.prepare('SELECT id, body, name, tag, t FROM posts WHERE thread = ? AND hidden = 0 ORDER BY t ASC LIMIT 300').bind(thread).all();
+      return json({ post, replies: results });
+    }
+    const ch = url.searchParams.get('ch') || 'general';
+    if (!CHANNELS.includes(ch)) return json({ error: 'bad channel' }, 400);
+    const { results } = await env.DB.prepare('SELECT id, title, name, tag, t, last, replies FROM posts WHERE ch = ? AND thread IS NULL AND hidden = 0 ORDER BY last DESC LIMIT 100').bind(ch).all();
+    return json({ threads: results });
+  }
+  if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+
+  let b; try { b = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
+  const client = String(b.client || '');
+  if (!/^[a-z0-9]{20,64}$/i.test(client)) return json({ error: 'bad client id' }, 400);
+  const tag = (await sha('gl-user:' + client)).slice(0, 6);
+  const isAdmin = !!env.FORUM_ADMIN_KEY && b.admin === env.FORUM_ADMIN_KEY;
+
+  if (b.action === 'post' || b.action === 'reply') {
+    if (b.agree !== true) return json({ error: 'Please accept the community rules first.' }, 400);
+    if (await env.DB.prepare('SELECT 1 FROM bans WHERE tag = ?').bind(tag).first()) return json({ error: 'You can’t post on this forum.' }, 403);
+    const name = clean(b.name, 16);
+    if (!NAME_RX.test(name)) return json({ error: 'Pick a name with 2–16 letters, numbers, spaces, _ or -.' }, 400);
+    const body = clean(b.body, b.action === 'post' ? 2000 : 1000);
+    if (body.length < 2) return json({ error: 'Write something first.' }, 400);
+    const title = b.action === 'post' ? clean(b.title, 80) : null;
+    if (b.action === 'post' && title.length < 4) return json({ error: 'Give your post a title (4+ characters).' }, 400);
+    if (LINK_RX.test(body) || (title && LINK_RX.test(title))) return json({ error: 'Links aren’t allowed, to keep out scams and spam.' }, 400);
+
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    const ipKey = 'ip:' + (await sha('gl-ip:' + ip + (env.FORUM_SALT || ''))).slice(0, 16), userKey = 'u:' + tag;
+    const { results: rl } = await env.DB.prepare('SELECT k, t FROM ratelimit WHERE k IN (?, ?)').bind(ipKey, userKey).all();
+    if (rl.some(r => now - r.t < (r.k === userKey ? POST_GAP_MS : IP_GAP_MS))) return json({ error: 'Slow down — wait a few seconds between posts.' }, 429);
+
+    const id = newId(), stmts = [
+      env.DB.prepare('INSERT OR REPLACE INTO ratelimit (k, t) VALUES (?, ?)').bind(ipKey, now),
+      env.DB.prepare('INSERT OR REPLACE INTO ratelimit (k, t) VALUES (?, ?)').bind(userKey, now)
+    ];
+    if (b.action === 'post') {
+      const ch = CHANNELS.includes(b.ch) ? b.ch : 'general';
+      stmts.push(env.DB.prepare('INSERT INTO posts (id, thread, ch, title, body, name, tag, t, last) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?)').bind(id, ch, title, body, name, tag, now, now));
+    } else {
+      const parent = await env.DB.prepare('SELECT ch FROM posts WHERE id = ? AND thread IS NULL AND hidden = 0').bind(String(b.thread || '')).first();
+      if (!parent) return json({ error: 'That post was removed.' }, 404);
+      stmts.push(env.DB.prepare('INSERT INTO posts (id, thread, ch, title, body, name, tag, t, last) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?)').bind(id, b.thread, parent.ch, body, name, tag, now, now));
+      stmts.push(env.DB.prepare('UPDATE posts SET replies = replies + 1, last = ? WHERE id = ?').bind(now, b.thread));
+    }
+    await env.DB.batch(stmts);
+    return json({ ok: true, id, tag });
+  }
+
+  if (b.action === 'report') {
+    const id = String(b.id || '');
+    const post = await env.DB.prepare('SELECT id, thread FROM posts WHERE id = ?').bind(id).first();
+    if (!post) return json({ ok: true });
+    await env.DB.prepare('INSERT OR IGNORE INTO reports (post, who, t) VALUES (?, ?, ?)').bind(id, tag, now).run();
+    const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE post = ?').bind(id).first();
+    if (c.n >= HIDE_AT_REPORTS) await env.DB.prepare('UPDATE posts SET hidden = 1 WHERE id = ? OR thread = ?').bind(id, post.thread ? '__none__' : id).run();
+    return json({ ok: true });
+  }
+
+  if (b.action === 'delete' || b.action === 'ban') {
+    if (!isAdmin) return json({ error: 'Wrong admin key.' }, 403);
+    if (b.action === 'delete') {
+      const id = String(b.id || '');
+      const post = await env.DB.prepare('SELECT thread FROM posts WHERE id = ?').bind(id).first();
+      if (post) await env.DB.prepare('UPDATE posts SET hidden = 1 WHERE id = ? OR thread = ?').bind(id, post.thread ? '__none__' : id).run();
+      return json({ ok: true });
+    }
+    const target = String(b.tag || '');
+    if (!/^[0-9a-f]{6}$/.test(target)) return json({ error: 'bad tag' }, 400);
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR REPLACE INTO bans (tag, t) VALUES (?, ?)').bind(target, now),
+      env.DB.prepare('UPDATE posts SET hidden = 1 WHERE tag = ?').bind(target)
+    ]);
+    return json({ ok: true });
+  }
+  return json({ error: 'unknown action' }, 400);
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (request.method === 'OPTIONS') return new Response(null, { headers: { ...JSON_H, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
+    if (url.pathname === '/api/players') return cached(request, 60, players, ctx);
+    if (url.pathname === '/api/wiki') return cached(request, 3600, () => wiki(url), ctx);
+    if (url.pathname === '/api/forum') return forum(request, env, url);
+    if (url.pathname === '/api/config') return json({ discord: /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(env.DISCORD_INVITE || '') ? env.DISCORD_INVITE : '' });
+    if (url.pathname === '/.well-known/assetlinks.json') return new Response(env.ASSETLINKS || '[]', { headers: { 'Content-Type': 'application/json' } });
+    return env.ASSETS.fetch(request);
+  }
+};

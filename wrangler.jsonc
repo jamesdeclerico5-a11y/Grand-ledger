@@ -1,0 +1,26 @@
+{
+  // Grand Ledger on Cloudflare Workers (static assets + helpers + forum database)
+  "name": "grand-ledger",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/.well-known/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "grand-ledger-forum",
+      // Paste the Database ID from Cloudflare (Storage & Databases → D1) here:
+      "database_id": "PASTE-YOUR-D1-DATABASE-ID-HERE"
+    }
+  ],
+  "vars": {
+    // Your Discord invite, e.g. "https://discord.gg/abc123". Leave empty until you have one.
+    "DISCORD_INVITE": "",
+    // After PWABuilder gives you assetlinks.json, paste its whole contents here as one line of text.
+    "ASSETLINKS": "[]"
+  }
+}
