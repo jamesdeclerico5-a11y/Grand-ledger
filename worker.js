@@ -23,14 +23,17 @@ const PAGE_KEYS = ['v-home', 'm-flips', 'm-budget', 'm-money', 'm-alch', 'p-skil
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, thread TEXT, ch TEXT NOT NULL, title TEXT, body TEXT NOT NULL,
-     name TEXT NOT NULL, tag TEXT NOT NULL, t INTEGER NOT NULL, last INTEGER, replies INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, admin INTEGER NOT NULL DEFAULT 0)`,
+     name TEXT NOT NULL, tag TEXT NOT NULL, t INTEGER NOT NULL, last INTEGER, replies INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS posts_threads ON posts (ch, thread, hidden, last)`,
   `CREATE INDEX IF NOT EXISTS posts_replies ON posts (thread, t)`,
   `CREATE TABLE IF NOT EXISTS reports (post TEXT NOT NULL, who TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (post, who))`,
   `CREATE TABLE IF NOT EXISTS ratelimit (k TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS bans (tag TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS likes (post TEXT NOT NULL, who TEXT NOT NULL, PRIMARY KEY (post, who))`
 ];
+// Columns added after launch (kept separate so older databases get them too).
+const ADD_COLUMNS = ['admin INTEGER NOT NULL DEFAULT 0', 'reply_to TEXT', 'likes INTEGER NOT NULL DEFAULT 0', 'pinned INTEGER NOT NULL DEFAULT 0'];
 let schemaReady = false;
 
 const json = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { ...JSON_H, 'Cache-Control': 'no-store', ...extra } });
@@ -78,7 +81,7 @@ async function wiki(url) {
 async function ensureSchema(env) {
   if (schemaReady) return;
   await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
-  try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN admin INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }
+  for (const c of ADD_COLUMNS) { try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN ' + c).run(); } catch (e) { /* already there */ } }
   schemaReady = true;
 }
 // The admin password, set in Cloudflare (Settings → Variables and Secrets) as FORUM_ADMIN_KEY.
@@ -110,14 +113,19 @@ async function forum(request, env, url) {
   if (request.method === 'GET') {
     const thread = url.searchParams.get('thread');
     if (thread) {
-      const post = await env.DB.prepare('SELECT id, ch, title, body, name, tag, t, replies, admin FROM posts WHERE id = ? AND thread IS NULL AND hidden = 0').bind(thread).first();
+      const post = await env.DB.prepare('SELECT id, ch, title, body, name, tag, t, replies, admin, likes, pinned FROM posts WHERE id = ? AND thread IS NULL AND hidden = 0').bind(thread).first();
       if (!post) return json({ error: 'That post was removed or does not exist.' }, 404);
-      const { results } = await env.DB.prepare('SELECT id, body, name, tag, t, admin FROM posts WHERE thread = ? AND hidden = 0 ORDER BY t ASC LIMIT 300').bind(thread).all();
+      const { results } = await env.DB.prepare('SELECT id, body, name, tag, t, admin, likes, reply_to FROM posts WHERE thread = ? AND hidden = 0 ORDER BY t ASC LIMIT 500').bind(thread).all();
       return json({ post, replies: results });
     }
-    const ch = url.searchParams.get('ch') || 'general';
-    if (!CHANNELS.includes(ch)) return json({ error: 'bad channel' }, 400);
-    const { results } = await env.DB.prepare('SELECT id, title, name, tag, t, last, replies, admin FROM posts WHERE ch = ? AND thread IS NULL AND hidden = 0 ORDER BY last DESC LIMIT 100').bind(ch).all();
+    const ch = url.searchParams.get('ch') || 'all';
+    if (ch !== 'all' && !CHANNELS.includes(ch)) return json({ error: 'bad channel' }, 400);
+    const cols = `id, ch, title, substr(body, 1, 160) AS preview, name, tag, t, last, replies, admin, likes, pinned,
+      (SELECT r.name FROM posts r WHERE r.thread = p.id AND r.hidden = 0 ORDER BY r.t DESC LIMIT 1) AS lastName`;
+    const q = ch === 'all'
+      ? env.DB.prepare(`SELECT ${cols} FROM posts p WHERE thread IS NULL AND hidden = 0 ORDER BY pinned DESC, last DESC LIMIT 150`)
+      : env.DB.prepare(`SELECT ${cols} FROM posts p WHERE ch = ? AND thread IS NULL AND hidden = 0 ORDER BY pinned DESC, last DESC LIMIT 150`).bind(ch);
+    const { results } = await q.all();
     return json({ threads: results });
   }
   if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -188,37 +196,66 @@ async function forum(request, env, url) {
     } else {
       const parent = await env.DB.prepare('SELECT ch FROM posts WHERE id = ? AND thread IS NULL AND hidden = 0').bind(String(b.thread || '')).first();
       if (!parent) return json({ error: 'That post was removed.' }, 404);
-      stmts.push(env.DB.prepare('INSERT INTO posts (id, thread, ch, title, body, name, tag, t, last, admin) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)').bind(id, b.thread, parent.ch, body, name, tag, now, now, isAdmin ? 1 : 0));
+      let replyTo = null;
+      if (b.reply_to) {
+        const target = await env.DB.prepare('SELECT id FROM posts WHERE id = ? AND thread = ?').bind(String(b.reply_to), String(b.thread)).first();
+        if (target) replyTo = target.id;
+      }
+      stmts.push(env.DB.prepare('INSERT INTO posts (id, thread, ch, title, body, name, tag, t, last, admin, reply_to) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)').bind(id, b.thread, parent.ch, body, name, tag, now, now, isAdmin ? 1 : 0, replyTo));
       stmts.push(env.DB.prepare('UPDATE posts SET replies = replies + 1, last = ? WHERE id = ?').bind(now, b.thread));
     }
     await env.DB.batch(stmts);
     return json({ ok: true, id, tag, admin: isAdmin });
   }
 
+  // Hides a post (and, for a thread, everything in it); keeps the thread's reply count right.
+  async function hidePost(post) {
+    if (post.hidden) return;
+    const stmts = [env.DB.prepare('UPDATE posts SET hidden = 1 WHERE id = ? OR thread = ?').bind(post.id, post.thread ? '__none__' : post.id)];
+    if (post.thread) stmts.push(env.DB.prepare('UPDATE posts SET replies = MAX(replies - 1, 0) WHERE id = ?').bind(post.thread));
+    await env.DB.batch(stmts);
+  }
+
+  if (b.action === 'like') {
+    const id = String(b.id || '');
+    const post = await env.DB.prepare('SELECT id FROM posts WHERE id = ? AND hidden = 0').bind(id).first();
+    if (!post) return json({ error: 'That post was removed.' }, 404);
+    const had = await env.DB.prepare('SELECT 1 FROM likes WHERE post = ? AND who = ?').bind(id, tag).first();
+    await env.DB.batch(had
+      ? [env.DB.prepare('DELETE FROM likes WHERE post = ? AND who = ?').bind(id, tag), env.DB.prepare('UPDATE posts SET likes = MAX(likes - 1, 0) WHERE id = ?').bind(id)]
+      : [env.DB.prepare('INSERT INTO likes (post, who) VALUES (?, ?)').bind(id, tag), env.DB.prepare('UPDATE posts SET likes = likes + 1 WHERE id = ?').bind(id)]);
+    const row = await env.DB.prepare('SELECT likes FROM posts WHERE id = ?').bind(id).first();
+    return json({ ok: true, liked: !had, likes: row ? row.likes : 0 });
+  }
+
   if (b.action === 'report') {
     const id = String(b.id || '');
-    const post = await env.DB.prepare('SELECT id, thread, admin FROM posts WHERE id = ?').bind(id).first();
+    const post = await env.DB.prepare('SELECT id, thread, admin, hidden FROM posts WHERE id = ?').bind(id).first();
     if (!post || post.admin) return json({ ok: true });
     await env.DB.prepare('INSERT OR IGNORE INTO reports (post, who, t) VALUES (?, ?, ?)').bind(id, tag, now).run();
     const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM reports WHERE post = ?').bind(id).first();
-    if (c.n >= HIDE_AT_REPORTS) await env.DB.prepare('UPDATE posts SET hidden = 1 WHERE id = ? OR thread = ?').bind(id, post.thread ? '__none__' : id).run();
+    if (c.n >= HIDE_AT_REPORTS) await hidePost(post);
     return json({ ok: true });
   }
 
-  if (b.action === 'delete' || b.action === 'ban') {
+  if (b.action === 'delete' || b.action === 'ban' || b.action === 'pin') {
     if (!isAdmin) return json({ error: 'Wrong admin key.' }, 403);
     if (b.action === 'delete') {
-      const id = String(b.id || '');
-      const post = await env.DB.prepare('SELECT thread FROM posts WHERE id = ?').bind(id).first();
-      if (post) await env.DB.prepare('UPDATE posts SET hidden = 1 WHERE id = ? OR thread = ?').bind(id, post.thread ? '__none__' : id).run();
+      const post = await env.DB.prepare('SELECT id, thread, hidden FROM posts WHERE id = ?').bind(String(b.id || '')).first();
+      if (post) await hidePost(post);
       return json({ ok: true });
+    }
+    if (b.action === 'pin') {
+      await env.DB.prepare('UPDATE posts SET pinned = ? WHERE id = ? AND thread IS NULL').bind(b.on ? 1 : 0, String(b.id || '')).run();
+      return json({ ok: true, pinned: !!b.on });
     }
     const target = String(b.tag || '');
     if (!/^[0-9a-f]{6}$/.test(target)) return json({ error: 'bad tag' }, 400);
     if (target === tag) return json({ error: 'You can’t ban yourself.' }, 400);
     await env.DB.batch([
       env.DB.prepare('INSERT OR REPLACE INTO bans (tag, t) VALUES (?, ?)').bind(target, now),
-      env.DB.prepare('UPDATE posts SET hidden = 1 WHERE tag = ?').bind(target)
+      env.DB.prepare('UPDATE posts SET hidden = 1 WHERE tag = ?').bind(target),
+      env.DB.prepare('UPDATE posts SET replies = (SELECT COUNT(*) FROM posts r WHERE r.thread = posts.id AND r.hidden = 0) WHERE thread IS NULL AND id IN (SELECT DISTINCT thread FROM posts WHERE tag = ? AND thread IS NOT NULL)').bind(target)
     ]);
     return json({ ok: true });
   }
