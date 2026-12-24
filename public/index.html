@@ -142,6 +142,12 @@ body.inthread .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .fotd-badge{background:var(--gold);color:#1c1505;font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;white-space:nowrap}
 .seg.scroll{overflow-x:auto;scrollbar-width:none}.seg.scroll::-webkit-scrollbar{display:none}.seg.scroll button{flex:1 0 auto;padding:8px 12px}
 .dimrow{opacity:.55}
+.sbars{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;align-items:end;height:120px;margin-top:6px}
+.sbar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.sbar i{display:block;width:100%;background:var(--card2);border:1px solid var(--line);border-radius:4px 4px 2px 2px}
+.sbar i.today{background:var(--gold);border-color:var(--gold)}
+.sbar span{font-size:10px;color:var(--muted)}.sbar small{font-size:10px;color:var(--dim)}
+.sline{width:100%;height:90px;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:6px}
 .sh4{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin:14px 0 4px}
 .merow{border-color:rgba(79,199,126,.5)}
 .slbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
@@ -823,8 +829,8 @@ async function refresh(){
       S.items.forEach(it=>{ S.map[it.id]=it; S.byName[it.name.toLowerCase()]=it; });
     }
     let l,h,m;
-    try{ if(!HOSTED) throw 0; const r=await fetch('/api/prices/bundle',{cache:'no-store'}); if(!r.ok) throw 0; const j=await r.json(); l=j.latest; h=j.h1; m=j.m5; if(!l||!l.data) throw 0; }
-    catch(e){ [l,h,m] = await Promise.all([api('/latest'), api('/1h'), api('/5m')]); }
+    try{ if(!HOSTED) throw 0; const r=await fetch('/api/prices/bundle',{cache:'no-store', headers:pingHeaders()}); if(!r.ok) throw 0; const j=await r.json(); l=j.latest; h=j.h1; m=j.m5; if(!l||!l.data) throw 0; }
+    catch(e){ S.lastPing=0; pingAlone(); [l,h,m] = await Promise.all([api('/latest'), api('/1h'), api('/5m')]); }
     S.latest = dataOf(l)||{}; S.h1 = dataOf(h)||{}; S.m5 = dataOf(m)||{};
     const ts = h.timestamp || Math.floor(Date.now()/3600000)*3600 - 3600;
     if(ts!==S.h1ts){
@@ -2296,6 +2302,7 @@ function renderAdminTools(){
   const el=$('#admTools'); if(!el) return;
   if(!S.isAdmin){ el.innerHTML=''; return; }
   el.innerHTML=`<h4>Admin tools 👑</h4>
+    <div class="btns" style="margin-top:0"><button class="btn pri" id="admStats">📊 Site stats: who’s using the app</button></div>
     <p style="margin-top:0">Tick a page to hide it. Everyone else sees “Page being worked on”. You still see it, with a gold banner on top.</p>
     <div>${PAGES.map(([id,n])=>`<label class="admrow"><input type="checkbox" data-hidepage="${id}" ${S.hidden.includes(id)?'checked':''}>${esc(n)}</label>`).join('')}</div>
     <div class="btns"><button class="btn pri" id="admSave">Save hidden pages</button><button class="btn" id="admPreview">👁 View as player</button></div>
@@ -2603,6 +2610,58 @@ if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('messa
   if(Array.isArray(d.push)) d.push.filter(m=>/replied/.test(m.title||'')).forEach(m=>{ toast(m.title); if(S.tab==='forum') loadForum(); });
 });
 
+
+/* ================= SITE STATS (admin) ================= */
+// Anonymous "still here" signal: rides along with the once-a-minute price request, at most every 4 minutes.
+S.lastPing = 0;
+const isInstalledApp = () => { try{ return matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://'); }catch(e){ return false; } };
+function pingHeaders(){
+  if(!S.client || Date.now()-S.lastPing < 4*60e3) return {};
+  S.lastPing=Date.now(); return {'X-GL-Ping':S.client, 'X-GL-App':isInstalledApp()?'1':'0'};
+}
+function pingAlone(){ // used if the price request didn't go through our server
+  if(!HOSTED || !S.client || Date.now()-S.lastPing < 4*60e3) return;
+  S.lastPing=Date.now(); fetch(`/api/ping?c=${encodeURIComponent(S.client)}&app=${isInstalledApp()?1:0}`,{cache:'no-store'}).catch(()=>{});
+}
+function statBars(days){
+  const list=[]; const now=new Date();
+  for(let i=13;i>=0;i--){ const d=new Date(now.getTime()-i*864e5); const k=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+    list.push([k,(days.find(x=>x.day===k)||{}).n||0]); }
+  const max=Math.max(1,...list.map(x=>x[1]));
+  return `<div class="sbars">${list.map(([k,n],i)=>`<div class="sbar" title="${k}: ${n}"><span class="num">${n||''}</span><i style="height:${Math.max(3,n/max*72)}%"${i===13?' class="today"':''}></i><small>${+k.slice(8)}</small></div>`).join('')}</div>`;
+}
+function statLine(samples){
+  if(samples.length<2) return '<p class="note" style="margin:0">The 24-hour chart fills in as the app runs (one point every 2 minutes).</p>';
+  const t0=samples[0].t, t1=samples[samples.length-1].t, max=Math.max(1,...samples.map(s=>s.n));
+  const pts=samples.map(s=>`${((s.t-t0)/((t1-t0)||1)*100).toFixed(2)},${(38-s.n/max*34).toFixed(2)}`).join(' ');
+  return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" class="sline"><polyline points="0,40 ${pts} 100,40" style="fill:rgba(217,178,92,.15);stroke:none"/><polyline points="${pts}" fill="none" style="stroke:var(--gold)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+    <div class="prow"><span>24 hours ago</span><span>peak ${max}</span><span>now</span></div>`;
+}
+async function openStats(){
+  S.openId=null;
+  openSheet(`<div class="shead"><div class="ic">📊</div><div><h3>Site stats</h3><div class="examine" id="statsAt">Loading…</div></div></div><div id="statsBody">${loaderHTML('Counting players…')}</div>
+    <div class="btns"><button class="btn" id="statsRefresh">↻ Refresh</button><button class="btn" id="closeSheet">Close</button></div>`);
+  loadStats();
+}
+async function loadStats(){
+  const el=$('#statsBody'); if(!el) return;
+  try{
+    const s=await forumCall('',{action:'stats'}); if(!$('#statsBody')) return;
+    const tile=(lbl,val,sub,hi)=>`<div class="tile"${hi?' style="border-left:3px solid var(--green)"':''}><div class="lbl">${lbl}</div><div class="val num">${(val||0).toLocaleString()}</div><div class="chg" style="color:var(--dim)">${sub}</div></div>`;
+    el.innerHTML=`<div class="tiles" style="margin-top:12px">
+        ${tile('Active right now',s.activeNow,'<span style="color:var(--green)">●</span> in the last 6 min',true)}${tile('Today',s.today,`${s.newToday} new · peak ${s.peakToday} at once`)}
+        ${tile('Last 7 days',s.week,'different people')}${tile('Last 30 days',s.month,'different people')}
+        ${tile('All time',s.allTime,`${s.installed} use the installed app`)}${tile('Notifications on',s.pushSubs,'phones')}
+      </div>
+      <h4 class="sh4">People per day <span style="color:var(--dim);text-transform:none;letter-spacing:0">(last 14 days)</span></h4>${statBars(s.days||[])}
+      <h4 class="sh4">Online over the last 24 hours</h4>${statLine(s.samples||[])}
+      <h4 class="sh4">Forum</h4><p style="margin:0">${(s.posts||0).toLocaleString()} posts and replies · ${s.postsToday||0} today</p>
+      <p class="note">Counts are anonymous: each phone sends a random ID every few minutes while the app is open on screen. No names or IP addresses are kept. Days use New York time.</p>`;
+    $('#statsAt').textContent='Updated '+new Date(s.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · refreshes every 30s';
+  }catch(e){ el.innerHTML=`<div class="empty">${esc(e.message)}</div>`; }
+}
+setInterval(()=>{ if(!document.hidden && $('#statsBody') && $('#sheet').classList.contains('on')) loadStats(); }, 30000);
+
 /* ================= THEME + BACKUP ================= */
 S.theme=load('gl_theme','dark');
 const lightQ = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
@@ -2691,6 +2750,7 @@ function openAbout(){
       catch(err){ toast(err.message); }
       t.disabled=false; t.textContent='Save hidden pages'; return; }
     if(t.id==='admLoadBans'){ loadBans(); return; }
+    if(t.id==='admStats'){ openStats(); return; }
     if(t.id==='admPreview'){ closeSheet(); setAsPlayer(true); return; }
     if(t.dataset.unban){ if(!confirm('Unban this person? They’ll be able to post again (their old posts stay removed).')) return;
       try{ await forumCall('',{action:'unban',tag:t.dataset.unban}); toast('Unbanned'); loadBans(); }catch(err){ toast(err.message); } return; }
@@ -2747,6 +2807,7 @@ document.addEventListener('click', e=>{
   }
   const t=T.closest('button'); if(!t) return;
   if(t.id==='closeSheet'){ closeSheet(); return; }
+  if(t.id==='statsRefresh'){ loadStats(); return; }
   if(t.dataset.sltask!=null){ openSlayerTask(+t.dataset.sltask); return; }
   if(t.dataset.friend){ openFriend(t.dataset.friend); return; }
   if(slayerClick(t) || friendsClick(t)) return;

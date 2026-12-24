@@ -5,6 +5,7 @@
 //   /api/wiki     OSRS Wiki pages (quests, drop tables, Slayer tasks), cached for an hour
 //   /api/forum    the community forum, stored in a D1 database
 //   /api/config   settings the app reads (your Discord invite)
+//   /api/ping     anonymous "still using the app" count for the admin's stats page
 // and /.well-known/assetlinks.json for the Play Store app (pasted into the ASSETLINKS variable).
 
 const JSON_H = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
@@ -63,7 +64,9 @@ async function cached(request, ttl, make, ctx) {
    per Cloudflare location, however many people have the app open. */
 const PRICE_API = 'https://prices.runescape.wiki/api';
 const PRICE_TTL = { latest: 60, '5m': 60, '1h': 300, '24h': 600, mapping: 21600, timeseries: 300 };
-async function prices(request, url, ctx) {
+async function prices(request, env, url, ctx) {
+  const ping = request.headers.get('X-GL-Ping');
+  if (ping) ctx.waitUntil(recordPing(env, ping, request.headers.get('X-GL-App') === '1'));
   const rest = url.pathname.slice('/api/prices/'.length);
   const get = async p => { const r = await fetch(`${PRICE_API}/v2/osrs/${p}`, { headers: { 'User-Agent': UA } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
   if (rest === 'bundle') {
@@ -181,6 +184,7 @@ async function forum(request, env, url, ctx) {
   if (b.action === 'check') return json({ ok: true, admin: isAdmin, tag });
 
   // Admin-only tools: hide pages, see and lift bans.
+  if (b.action === 'stats') { if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403); return json(await siteStats(env)); }
   if (b.action === 'pages' || b.action === 'bans' || b.action === 'unban') {
     if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403);
     if (b.action === 'pages') {
@@ -469,18 +473,91 @@ async function checkPush(env) {
   ]);
 }
 
+/* ================= USAGE STATS (anonymous) =================
+   While the app is open on screen it says "still here" every few minutes with a random ID made on the
+   phone. We keep only a scrambled version of that ID, plus times, so the admin can see how many people
+   use the app. No names, no IP addresses. */
+const STATS_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, first INTEGER NOT NULL, last INTEGER NOT NULL, app INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS users_last ON users (last)`,
+  `CREATE TABLE IF NOT EXISTS daily (day TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (day, id))`,
+  `CREATE TABLE IF NOT EXISTS samples (t INTEGER PRIMARY KEY, n INTEGER NOT NULL)`
+];
+const ACTIVE_MS = 6 * 60e3;   // "active now" = said hello in the last 6 minutes
+let statsReady = false;
+async function ensureStats(env) {
+  await ensureSchema(env);
+  if (!statsReady) { await env.DB.batch(STATS_SCHEMA.map(q => env.DB.prepare(q))); statsReady = true; }
+}
+const TZ = 'America/New_York';
+const nyDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+function nyMidnight(t) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', hour: 'numeric', minute: 'numeric', second: 'numeric' })
+    .formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  return t - (((+p.hour * 60) + +p.minute) * 60 + +p.second) * 1000 - (t % 1000);
+}
+async function recordPing(env, raw, app) {
+  try {
+    if (!env.DB || !/^[a-z0-9]{20,64}$/i.test(raw || '')) return;
+    await ensureStats(env);
+    const id = (await sha('gl-stat:' + raw)).slice(0, 16), now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO users (id, first, last, app) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET last = excluded.last, app = MAX(users.app, excluded.app)').bind(id, now, now, app ? 1 : 0),
+      env.DB.prepare('INSERT OR IGNORE INTO daily (day, id) VALUES (?, ?)').bind(nyDay(now), id)
+    ]);
+  } catch (e) { console.log('ping failed', e && e.message); }
+}
+async function siteStats(env) {
+  await ensureStats(env); await ensurePush(env);
+  const now = Date.now(), mid = nyMidnight(now), day = n => nyDay(now - n * 864e5);
+  const q = (sql, ...b) => env.DB.prepare(sql).bind(...b);
+  const r = await env.DB.batch([
+    q('SELECT COUNT(*) AS n FROM users WHERE last > ?', now - ACTIVE_MS),
+    q('SELECT COUNT(*) AS n FROM daily WHERE day = ?', day(0)),
+    q('SELECT COUNT(DISTINCT id) AS n FROM daily WHERE day >= ?', day(6)),
+    q('SELECT COUNT(DISTINCT id) AS n FROM daily WHERE day >= ?', day(29)),
+    q('SELECT COUNT(*) AS n, COALESCE(SUM(app), 0) AS a FROM users'),
+    q('SELECT COUNT(*) AS n FROM users WHERE first >= ?', mid),
+    q('SELECT day, COUNT(*) AS n FROM daily WHERE day >= ? GROUP BY day ORDER BY day', day(13)),
+    q('SELECT t, n FROM samples WHERE t > ? ORDER BY t', now - 864e5),
+    q('SELECT COUNT(*) AS n FROM posts WHERE hidden = 0'),
+    q('SELECT COUNT(*) AS n FROM posts WHERE hidden = 0 AND t >= ?', mid),
+    q('SELECT COUNT(*) AS n FROM push_subs')
+  ]);
+  const one = i => r[i].results[0] || {};
+  const samples = r[7].results;
+  return {
+    at: now, activeNow: one(0).n, today: one(1).n, week: one(2).n, month: one(3).n,
+    allTime: one(4).n, installed: one(4).a, newToday: one(5).n,
+    days: r[6].results, samples, peakToday: Math.max(one(0).n, ...samples.filter(s => s.t >= mid).map(s => s.n)),
+    posts: one(8).n, postsToday: one(9).n, pushSubs: one(10).n
+  };
+}
+// Every cron run: remember how many people are on right now (for the 24-hour chart), tidy old rows.
+async function sampleStats(env) {
+  if (!env.DB) return;
+  await ensureStats(env);
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('INSERT OR REPLACE INTO samples (t, n) VALUES (?, (SELECT COUNT(*) FROM users WHERE last > ?))').bind(now, now - ACTIVE_MS),
+    env.DB.prepare('DELETE FROM samples WHERE t < ?').bind(now - 14 * 864e5),
+    env.DB.prepare('DELETE FROM daily WHERE day < ?').bind(nyDay(now - 90 * 864e5))
+  ]);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: { ...JSON_H, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
     if (url.pathname === '/api/players') return cached(request, 60, players, ctx);
     if (url.pathname === '/api/wiki') return cached(request, 3600, () => wiki(url), ctx);
-    if (url.pathname.startsWith('/api/prices/')) return prices(request, url, ctx);
+    if (url.pathname.startsWith('/api/prices/')) return prices(request, env, url, ctx);
+    if (url.pathname === '/api/ping') { ctx.waitUntil(recordPing(env, url.searchParams.get('c'), url.searchParams.get('app') === '1')); return new Response(null, { status: 204, headers: JSON_H }); }
     if (url.pathname === '/api/forum') return forum(request, env, url, ctx);
     if (url.pathname.startsWith('/api/push/')) return pushApi(request, env, url);
     if (url.pathname === '/api/config') return config(env);
     if (url.pathname === '/.well-known/assetlinks.json') return new Response(env.ASSETLINKS || '[]', { headers: { 'Content-Type': 'application/json' } });
     return env.ASSETS.fetch(request);
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(checkPush(env)); }
+  async scheduled(event, env, ctx) { ctx.waitUntil(Promise.all([checkPush(env), sampleStats(env)])); }
 };
