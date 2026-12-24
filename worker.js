@@ -18,6 +18,8 @@ const ADMIN_FAIL_GAP_MS = 10000; // after a wrong admin key, that connection wai
 // Names only the admin may use, so nobody can pretend to be you.
 const RESERVED_RX = /(admin|moderator|staff|owner|official|grandledger|tinkerh[ao]llow|jagex|support)/;
 const RESERVED_WORD_RX = /\bmods?\b/i;
+// Pages the admin can hide from players (they see "Page being worked on" instead).
+const PAGE_KEYS = ['v-home', 'm-flips', 'm-budget', 'm-money', 'm-alch', 'p-skills', 'p-train', 'p-quests', 'p-bosses', 'v-timers', 'v-forum', 's-port', 's-bank', 's-watch', 's-alerts'];
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, thread TEXT, ch TEXT NOT NULL, title TEXT, body TEXT NOT NULL,
@@ -26,7 +28,8 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS posts_replies ON posts (thread, t)`,
   `CREATE TABLE IF NOT EXISTS reports (post TEXT NOT NULL, who TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (post, who))`,
   `CREATE TABLE IF NOT EXISTS ratelimit (k TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS bans (tag TEXT PRIMARY KEY, t INTEGER NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS bans (tag TEXT PRIMARY KEY, t INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)`
 ];
 let schemaReady = false;
 
@@ -72,13 +75,36 @@ async function wiki(url) {
   } catch (e) { return json({ error: 'fetch failed' }, 502); }
 }
 
+async function ensureSchema(env) {
+  if (schemaReady) return;
+  await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
+  try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN admin INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }
+  schemaReady = true;
+}
+// The admin password, set in Cloudflare (Settings → Variables and Secrets) as FORUM_ADMIN_KEY.
+// Any capitalisation works, and it can be a Secret or a plain Variable.
+function adminKey(env) {
+  if (env.FORUM_ADMIN_KEY) return String(env.FORUM_ADMIN_KEY);
+  for (const k of Object.keys(env)) if (k.toLowerCase() === 'forum_admin_key' && env[k]) return String(env[k]);
+  return '';
+}
+async function hiddenPages(env) {
+  if (!env.DB) return [];
+  try {
+    await ensureSchema(env);
+    const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'hidden'").first();
+    const list = row ? JSON.parse(row.v) : [];
+    return Array.isArray(list) ? list.filter(k => PAGE_KEYS.includes(k)) : [];
+  } catch (e) { return []; }
+}
+async function config(env) {
+  const discord = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(env.DISCORD_INVITE || '') ? env.DISCORD_INVITE : '';
+  return json({ discord, hidden: await hiddenPages(env), adminReady: !!adminKey(env) });
+}
+
 async function forum(request, env, url) {
   if (!env.DB) return json({ error: 'The forum database is not connected yet.' }, 503);
-  if (!schemaReady) {
-    await env.DB.batch(SCHEMA.map(q => env.DB.prepare(q)));
-    try { await env.DB.prepare('ALTER TABLE posts ADD COLUMN admin INTEGER NOT NULL DEFAULT 0').run(); } catch (e) { /* already there */ }
-    schemaReady = true;
-  }
+  await ensureSchema(env);
   const now = Date.now();
 
   if (request.method === 'GET') {
@@ -109,13 +135,32 @@ async function forum(request, env, url) {
     const failKey = 'bad:' + ipKey;
     const fail = await env.DB.prepare('SELECT t FROM ratelimit WHERE k = ?').bind(failKey).first();
     if (fail && now - fail.t < ADMIN_FAIL_GAP_MS) return json({ error: 'Wrong admin key. Wait a few seconds and try again.' }, 429);
-    isAdmin = await sameKey(String(b.admin), env.FORUM_ADMIN_KEY);
+    const realKey = adminKey(env);
+    isAdmin = await sameKey(String(b.admin), realKey);
     if (!isAdmin) {
       await env.DB.prepare('INSERT OR REPLACE INTO ratelimit (k, t) VALUES (?, ?)').bind(failKey, now).run();
-      return json({ error: env.FORUM_ADMIN_KEY ? 'That admin key is wrong. Check it in Settings → Forum.' : 'No admin key has been set up in Cloudflare yet.' }, 403);
+      return json({ error: realKey ? 'That admin key is wrong. Check it in Settings → Forum.' : 'No admin key has been set up in Cloudflare yet.' }, 403);
     }
   }
   if (b.action === 'check') return json({ ok: true, admin: isAdmin, tag });
+
+  // Admin-only tools: hide pages, see and lift bans.
+  if (b.action === 'pages' || b.action === 'bans' || b.action === 'unban') {
+    if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403);
+    if (b.action === 'pages') {
+      const hidden = [...new Set((Array.isArray(b.hidden) ? b.hidden : []).map(String))].filter(k => PAGE_KEYS.includes(k));
+      await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('hidden', ?)").bind(JSON.stringify(hidden)).run();
+      return json({ ok: true, hidden });
+    }
+    if (b.action === 'bans') {
+      const { results } = await env.DB.prepare('SELECT b.tag, b.t, (SELECT name FROM posts p WHERE p.tag = b.tag ORDER BY p.t DESC LIMIT 1) AS name FROM bans b ORDER BY b.t DESC LIMIT 200').all();
+      return json({ bans: results });
+    }
+    const target = String(b.tag || '');
+    if (!/^[0-9a-f]{6}$/.test(target)) return json({ error: 'bad tag' }, 400);
+    await env.DB.prepare('DELETE FROM bans WHERE tag = ?').bind(target).run();
+    return json({ ok: true });
+  }
 
   if (b.action === 'post' || b.action === 'reply') {
     if (b.agree !== true) return json({ error: 'Please accept the community rules first.' }, 400);
@@ -187,7 +232,7 @@ export default {
     if (url.pathname === '/api/players') return cached(request, 60, players, ctx);
     if (url.pathname === '/api/wiki') return cached(request, 3600, () => wiki(url), ctx);
     if (url.pathname === '/api/forum') return forum(request, env, url);
-    if (url.pathname === '/api/config') return json({ discord: /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(env.DISCORD_INVITE || '') ? env.DISCORD_INVITE : '' });
+    if (url.pathname === '/api/config') return config(env);
     if (url.pathname === '/.well-known/assetlinks.json') return new Response(env.ASSETLINKS || '[]', { headers: { 'Content-Type': 'application/json' } });
     return env.ASSETS.fetch(request);
   }
