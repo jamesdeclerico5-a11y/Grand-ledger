@@ -946,20 +946,20 @@ function renderHome(){
 /* Flip of the day: one solid flip, picked once a day (steady trading, sensible margin), shown with live numbers. */
 function fotdScore(r){
   if(!r.buy || !r.sell || r.profit==null || r.profit<=0 || r.stale || r.v1<40 || r.buy<1000 || r.buy>25e6) return 0; // skip junk and items most players can’t afford
-  if(r.roi<0.8 || r.roi>15) return 0;
+  if(!r.it.limit || r.roi<1.5 || r.roi>15) return 0;
   const qty=Math.min(r.it.limit||Infinity, Math.max(1,Math.floor(r.v1*4*FILL_SHARE)));
   return qty*r.profit;
 }
 function renderFotd(){
   const el=$('#fotd'); if(!el || !S.rows.length) return;
   const d=new Date(), day=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
-  let pick=load('gl_fotd',null);
+  let pick=load('gl_fotd2',null);
   if(!pick || pick.d!==day || !S.rows.some(r=>r.id===pick.id)){
     const top=S.rows.map(r=>[r,fotdScore(r)]).filter(x=>x[1]>=50000).sort((a,b)=>b[1]-a[1]).slice(0,8);
     if(!top.length){ el.innerHTML='<div class="empty">No standout flip right now. Check back soon.</div>'; return; }
     // Same pick all day; a different one of the top few each day so it doesn't repeat.
     const seed=[...day].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
-    pick={d:day, id:top[seed%Math.min(top.length,5)][0].id}; save('gl_fotd',pick);
+    pick={d:day, id:top[seed%Math.min(top.length,5)][0].id}; save('gl_fotd2',pick);
   }
   const r=S.rows.find(x=>x.id===pick.id); if(!r) return;
   const qty=Math.min(r.it.limit||Infinity, Math.max(1,Math.floor(r.v1*4*FILL_SHARE)));
