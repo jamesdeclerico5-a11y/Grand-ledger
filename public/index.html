@@ -77,6 +77,9 @@ button.row:active,.row[data-quest]:active,.row[data-boss]:active,.row[data-pos]:
 .wip::before{content:"🚧  Page being worked on";display:block;text-align:center;padding:86px 16px 6px;margin-top:10px;font-weight:800;font-size:18px;color:var(--text);background:var(--gobimg) center 14px/60px 60px no-repeat}
 .wip::after{content:"This part of the app is getting some fixes. Check back soon!";display:block;text-align:center;padding:0 28px 48px;color:var(--muted);font-size:14px;line-height:1.5}
 .wip-adm::before{content:"🚧 Hidden from players — they see “Page being worked on”";display:block;font-size:12px;font-weight:700;color:#1c1505;background:var(--gold);border-radius:10px;padding:7px 10px;margin:6px 0 10px;text-align:center}
+#asPlayer{display:none;width:100%;margin-top:10px;align-items:center;justify-content:center;gap:8px;background:var(--gold);color:#1c1505;border:0;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:800}
+#asPlayer.on{display:flex}
+#asPlayer span{background:rgba(0,0,0,.18);border-radius:999px;padding:2px 8px;font-weight:700}
 .admrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px;color:var(--text)}
 .admrow input{width:20px;height:20px;margin:0;padding:0;accent-color:var(--gold);flex:none}
 .abadge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:1px;background:linear-gradient(180deg,#f1d27a,#c99a33);color:#1c1505;text-transform:uppercase}
@@ -211,6 +214,7 @@ textarea{font:inherit;font-size:12px;color:var(--text);background:var(--bg2);bor
     <div class="status"><span class="dot" id="dot"></span><span id="upd">Loading…</span></div>
     <button class="iconbtn" id="aboutBtn" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
+<button id="asPlayer" type="button">👁 Viewing the app as a player <span>Tap to exit</span></button>
 </header>
 
 <main>
@@ -1892,14 +1896,21 @@ S.fch = load('gl_fch','general'); S.fname = load('gl_fname',''); S.fagree = load
 S.blocked = load('gl_blocked',[]); S.adminKey = load('gl_admin',''); S.mytag = load('gl_mytag','');
 S.client = load('gl_client',''); if(!S.client){ const a=new Uint8Array(16); (crypto.getRandomValues?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.random()*256)); S.client=[...a].map(b=>b.toString(16).padStart(2,'0')).join(''); save('gl_client',S.client); }
 S.fthread = null; S.fthreads = [];
-S.hidden = load('gl_hidden',[]); S.isAdmin = load('gl_isadmin',false);
+S.hidden = load('gl_hidden',[]); S.isAdmin = load('gl_isadmin',false); S.asPlayer = false;
+const adminView = () => S.isAdmin && !S.asPlayer;  // admin, and not previewing the app as a normal player
 // Pages the admin can switch off for everyone ("Page being worked on").
 const PAGES = [['v-home','Home'],['m-flips','Market · Flips'],['m-budget','Market · Budget'],['m-money','Market · Money making'],['m-alch','Market · High alching'],
   ['p-skills','Player · Skills'],['p-train','Player · Training'],['p-quests','Player · Quests'],['p-bosses','Player · Bosses'],['v-timers','Timers'],['v-forum','Forum'],
   ['s-port','Saved · Flips'],['s-bank','Saved · Bank'],['s-watch','Saved · Watchlist'],['s-alerts','Saved · Alerts']];
 function applyHidden(){
   PAGES.forEach(([id])=>{ const el=document.getElementById(id); if(!el) return; const h=S.hidden.includes(id);
-    el.classList.toggle('wip', h && !S.isAdmin); el.classList.toggle('wip-adm', h && S.isAdmin); });
+    el.classList.toggle('wip', h && !adminView()); el.classList.toggle('wip-adm', h && adminView()); });
+  const pill=$('#asPlayer'); if(pill) pill.classList.toggle('on', S.isAdmin && S.asPlayer);
+}
+function setAsPlayer(on){
+  S.asPlayer=!!on && S.isAdmin; applyHidden();
+  if(S.tab==='forum'){ loadForum(); if(S.fthread && $('#fthreadBody')) openThread(S.fthread); }
+  toast(S.asPlayer?'Showing the app the way players see it':'Back to admin view 👑');
 }
 async function loadConfig(){
   if(!FORUM_URL){ applyHidden(); return; }
@@ -1928,7 +1939,8 @@ function renderAdminTools(){
   el.innerHTML=`<h4>Admin tools 👑</h4>
     <p style="margin-top:0">Tick a page to hide it. Everyone else sees “Page being worked on”. You still see it, with a gold banner on top.</p>
     <div>${PAGES.map(([id,n])=>`<label class="admrow"><input type="checkbox" data-hidepage="${id}" ${S.hidden.includes(id)?'checked':''}>${esc(n)}</label>`).join('')}</div>
-    <div class="btns"><button class="btn pri" id="admSave">Save hidden pages</button></div>
+    <div class="btns"><button class="btn pri" id="admSave">Save hidden pages</button><button class="btn" id="admPreview">👁 View as player</button></div>
+    <p class="note" style="margin-top:2px">“View as player” shows the app exactly like a normal person sees it, hidden pages and all. Tap the gold pill at the top to come back.</p>
     <p style="margin-bottom:0"><b style="color:var(--text)">Forum:</b> open any post to get <b style="color:var(--red)">Delete</b> and <b style="color:var(--red)">Ban</b> buttons.</p>
     <div id="admBans" style="margin-top:8px"><button class="chip" id="admLoadBans">Show banned people</button></div>`;
 }
@@ -1995,7 +2007,7 @@ async function openThread(id){
   try{
     const j=await forumCall('?thread='+encodeURIComponent(id)); if(S.fthread!==id) return;
     const p=j.post, reps=(j.replies||[]).filter(r=>!isBlocked(r.tag));
-    const acts=(pid,tag)=>`<div class="tact" style="margin-top:6px">${tag===S.mytag?'<button disabled style="opacity:.6">Your post</button>':`<button data-freport="${esc(pid)}">Report</button><button data-fblock="${esc(tag)}">Block</button>`}${S.isAdmin?`<button data-fdel="${esc(pid)}" style="color:var(--red)">Delete</button>${tag===S.mytag?'':`<button data-fban="${esc(tag)}" style="color:var(--red)">Ban</button>`}`:''}</div>`;
+    const acts=(pid,tag)=>`<div class="tact" style="margin-top:6px">${tag===S.mytag?'<button disabled style="opacity:.6">Your post</button>':`<button data-freport="${esc(pid)}">Report</button><button data-fblock="${esc(tag)}">Block</button>`}${adminView()?`<button data-fdel="${esc(pid)}" style="color:var(--red)">Delete</button>${tag===S.mytag?'':`<button data-fban="${esc(tag)}" style="color:var(--red)">Ban</button>`}`:''}</div>`;
     $('#fthreadBody').innerHTML=`<h3 style="font-size:19px">${esc(p.title)}</h3>
       <div class="sub" style="margin-top:4px">${who(p.name,p.tag,p.admin)} · ${ago(Math.floor(p.t/1000))}</div>
       <div style="white-space:pre-wrap;line-height:1.55;margin-top:10px;font-size:15px">${esc(p.body)}</div>${acts(p.id,p.tag)}
@@ -2104,6 +2116,7 @@ function openAbout(){
       catch(err){ toast(err.message); }
       t.disabled=false; t.textContent='Save hidden pages'; return; }
     if(t.id==='admLoadBans'){ loadBans(); return; }
+    if(t.id==='admPreview'){ closeSheet(); setAsPlayer(true); return; }
     if(t.dataset.unban){ if(!confirm('Unban this person? They’ll be able to post again (their old posts stay removed).')) return;
       try{ await forumCall('',{action:'unban',tag:t.dataset.unban}); toast('Unbanned'); loadBans(); }catch(err){ toast(err.message); } return; }
   };
@@ -2230,6 +2243,7 @@ document.addEventListener('click', e=>{
   if(t.dataset.restart!=null){ const o=S.timers[+t.dataset.restart], m=(o.end-o.start); o.start=Date.now(); o.end=o.start+m; o.notified=false; save('gl_timers',S.timers); renderTimers(); toast('Timer restarted'); return; }
 });
 $('#scrim').onclick=closeSheet;
+$('#asPlayer').onclick=()=>setAsPlayer(false);
 $('#aboutBtn').onclick=openAbout;
 $('#rsn').addEventListener('keydown',e=>{ if(e.key==='Enter') lookup(); });
 $('#sortChips').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return; S.sort=b.dataset.sort; S.showN=60;
