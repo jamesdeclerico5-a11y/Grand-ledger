@@ -136,6 +136,20 @@ button.row:active,.row[data-quest]:active,.row[data-boss]:active,.row[data-pos]:
 .fcrow textarea{flex:1;min-height:44px;max-height:150px;resize:none;font-size:15px;padding:11px 12px;border-radius:12px;line-height:1.35}
 .fcrow .fsend{flex:none;padding:12px 18px}
 body.inthread .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+.fotd{background:linear-gradient(160deg,rgba(217,178,92,.14),var(--card) 55%);border:1px solid rgba(217,178,92,.45);border-radius:var(--r);padding:13px;cursor:pointer}
+.fotd-top{display:flex;align-items:center;gap:10px}
+.fotd-top .mid{flex:1;min-width:0}.fotd-top .nm{font-weight:700;font-size:16px}.fotd-top .sub{font-size:12.5px;color:var(--muted)}
+.fotd-badge{background:var(--gold);color:#1c1505;font-weight:800;font-size:11px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.seg.scroll{overflow-x:auto;scrollbar-width:none}.seg.scroll::-webkit-scrollbar{display:none}.seg.scroll button{flex:1 0 auto;padding:8px 12px}
+.dimrow{opacity:.55}
+.sh4{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin:14px 0 4px}
+.merow{border-color:rgba(79,199,126,.5)}
+.slbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.slbtns button{padding:12px 0;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:800;font-size:16px}
+.h2hlist{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.h2h{display:grid;grid-template-columns:22px 1fr 34px 60px 60px 34px;align-items:center;gap:6px;font-size:13px}
+.h2h img{width:18px;height:18px;object-fit:contain}.h2h b{text-align:center}
+.h2bar{height:8px;background:var(--bg2);border-radius:6px;overflow:hidden}.h2bar i{display:block;height:100%;border-radius:6px}
 .admrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15px;color:var(--text)}
 .admrow input{width:20px;height:20px;margin:0;padding:0;accent-color:var(--gold);flex:none}
 .abadge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:1px;background:linear-gradient(180deg,#f1d27a,#c99a33);color:#1c1505;text-transform:uppercase}
@@ -278,6 +292,8 @@ textarea{font:inherit;font-size:12px;color:var(--text);background:var(--bg2);bor
   <section class="view on" id="v-home">
     <h2 class="sec">Market overview <span>last hour vs. same hour yesterday</span></h2>
     <div class="tiles" id="tiles"><div class="loader" style="grid-column:1/-1"><div class="spin"></div>Counting the coins…</div></div>
+    <h2 class="sec">Flip of the day <span>today’s pick</span></h2>
+    <div id="fotd"></div>
     <h2 class="sec">Buy / sell pressure <span>last hour</span></h2>
     <div class="pressure" id="pressure"></div>
     <h2 class="sec">Hot right now <span>volume spikes</span></h2>
@@ -336,8 +352,8 @@ textarea{font:inherit;font-size:12px;color:var(--text);background:var(--bg2);bor
       <div class="pline"><input id="rsn" placeholder="Your RuneScape name" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn pri" id="lookBtn">Look up</button></div>
       <div id="pinfo"></div>
     </div>
-    <div class="seg topseg" id="pseg" style="margin-top:12px">
-      <button class="on" data-p="skills">Skills</button><button data-p="train">Training</button><button data-p="quests">Quests</button><button data-p="bosses">Bosses</button>
+    <div class="seg topseg scroll" id="pseg" style="margin-top:12px">
+      <button class="on" data-p="skills">Skills</button><button data-p="train">Training</button><button data-p="slayer">Slayer</button><button data-p="quests">Quests</button><button data-p="bosses">Bosses</button><button data-p="friends">Friends</button>
     </div>
     <div class="sub-view on" id="p-skills"><div id="sgrid"></div></div>
     <div class="sub-view" id="p-train"><div class="chips" id="trainChips"></div><div id="trainOut"></div></div>
@@ -349,6 +365,23 @@ textarea{font:inherit;font-size:12px;color:var(--text);background:var(--bg2);bor
         <button class="chip" data-qf="f2p">F2P</button><button class="chip" data-qf="p2p">Members</button><button class="chip" data-qf="mini">Miniquests</button>
       </div>
       <div class="list" id="qlist"></div>
+    </div>
+    <div class="sub-view" id="p-slayer">
+      <div id="slTask"></div>
+      <h2 class="sec">Slayer masters <span>your odds for each task</span></h2>
+      <div class="chips" id="slMasters"></div>
+      <div id="slInfo"></div>
+      <div class="list" id="slList"></div>
+      <p class="note">Task lists and weights come live from the OSRS Wiki. Odds only count tasks you can actually get: ones above your levels, ones you’ve blocked, and reward unlocks you haven’t bought are left out. Tap a task to block it or mark an unlock.</p>
+    </div>
+    <div class="sub-view" id="p-friends">
+      <div class="pline"><input id="frIn" placeholder="Add a friend’s RuneScape name" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn pri" id="frAdd">Add</button></div>
+      <div class="toolbar" style="margin-top:10px"><select id="frMetric" aria-label="Compare by"></select><button class="btn" id="frRefresh" style="flex:none;padding:10px 14px">↻ Update</button></div>
+      <div class="list" id="frBoard"></div>
+      <h2 class="sec">Your clan <span>Wise Old Man group</span></h2>
+      <div class="pline"><input id="grpIn" placeholder="Clan name or group number" autocomplete="off"><button class="btn" id="grpGo">Load</button></div>
+      <div id="grpOut" style="margin-top:10px"></div>
+      <p class="note">Stats come from the official hiscores through Wise Old Man. “Update” asks the hiscores for fresh numbers (it takes a moment per friend). Clans show up if someone made a group for yours on wiseoldman.net.</p>
     </div>
     <div class="sub-view" id="p-bosses">
       <div class="toolbar"><input id="bq" type="search" placeholder="Search bosses…" autocomplete="off"></div>
@@ -730,7 +763,9 @@ const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),3200); }
 function notify(title, body){
   toast(title+' — '+body);
-  try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){}
+  try{ if(document.hidden && 'Notification' in window && Notification.permission==='granted'){
+    if(navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body,icon:'/icon-192.png'})).catch(()=>{});
+    else new Notification(title,{body}); } }catch(e){}
   try{ navigator.vibrate && navigator.vibrate([120,60,120]); }catch(e){}
 }
 function askNotify(){ try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} }
@@ -844,6 +879,8 @@ function renderAll(){
   for(const k in TAB_RENDER){ if(S.tab===k) TAB_RENDER[k](); else S.dirty[k]=true; }
   const trig=S.alerts.filter(a=>a.hit).length, b=$('#aBadge'); b.style.display=trig?'grid':'none'; b.textContent=trig;
   if(S.openId) refreshSheetNumbers();
+  if(S.pendingItem && S.map[S.pendingItem]){ const id=S.pendingItem; S.pendingItem=null; openItem(id); }
+  if(!renderAll.synced && S.push){ renderAll.synced=true; queueSync(); }
 }
 function spark(hist){
   if(hist.length<2) return '';
@@ -880,6 +917,7 @@ function renderHome(){
   $('#pressure').innerHTML = `<div class="prow"><span><b class="num">${bp.toFixed(1)}%</b> buying</span><span>selling <b class="num">${(100-bp).toFixed(1)}%</b></span></div>
     <div class="pbar"><i style="width:${bp}%;background:var(--green)"></i><i style="flex:1;background:var(--red)"></i></div>
     <div class="prow num"><span>${gp(a.bV)} insta-bought</span><span>${gp(a.sV)} insta-sold</span></div>`;
+  renderFotd();
   const hot=[];
   for(const r of S.rows){
     const v5=vol(S.m5[r.id],'high')+vol(S.m5[r.id],'low');
@@ -904,6 +942,38 @@ function renderHome(){
   const wait = has?'':'Loading yesterday’s data…';
   $('#trendUp').innerHTML = up.map(tRow).join('') || `<div class="empty">${wait||'Nothing’s climbing. Typical.'}</div>`;
   $('#trendDown').innerHTML = dn.map(tRow).join('') || `<div class="empty">${wait||'Nothing’s crashing. Boring.'}</div>`;
+}
+/* Flip of the day: one solid flip, picked once a day (steady trading, sensible margin), shown with live numbers. */
+function fotdScore(r){
+  if(!r.buy || !r.sell || r.profit==null || r.profit<=0 || r.stale || r.v1<40 || r.buy<1000 || r.buy>25e6) return 0; // skip junk and items most players can’t afford
+  if(r.roi<0.8 || r.roi>15) return 0;
+  const qty=Math.min(r.it.limit||Infinity, Math.max(1,Math.floor(r.v1*4*FILL_SHARE)));
+  return qty*r.profit;
+}
+function renderFotd(){
+  const el=$('#fotd'); if(!el || !S.rows.length) return;
+  const d=new Date(), day=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  let pick=load('gl_fotd',null);
+  if(!pick || pick.d!==day || !S.rows.some(r=>r.id===pick.id)){
+    const top=S.rows.map(r=>[r,fotdScore(r)]).filter(x=>x[1]>=50000).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    if(!top.length){ el.innerHTML='<div class="empty">No standout flip right now. Check back soon.</div>'; return; }
+    // Same pick all day; a different one of the top few each day so it doesn't repeat.
+    const seed=[...day].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
+    pick={d:day, id:top[seed%Math.min(top.length,5)][0].id}; save('gl_fotd',pick);
+  }
+  const r=S.rows.find(x=>x.id===pick.id); if(!r) return;
+  const qty=Math.min(r.it.limit||Infinity, Math.max(1,Math.floor(r.v1*4*FILL_SHARE)));
+  const good=r.profit!=null && r.profit>0;
+  el.innerHTML=`<div class="fotd" data-id="${r.id}" role="button">
+    <div class="fotd-top">${icHTML(r.it)}<div class="mid"><div class="nm">${esc(r.it.name)}</div><div class="sub">${r.it.members?'Members':'Free-to-play'} · buy limit ${r.it.limit?r.it.limit.toLocaleString():'?'}</div></div><span class="fotd-badge">⭐ Pick</span></div>
+    <div class="kv num" style="margin-top:10px">
+      <div><span>Buy at</span><b>${gp(r.buy)}</b><small>insta-sell price</small></div>
+      <div><span>Sell at</span><b>${gp(r.sell)}</b><small>insta-buy price</small></div>
+      <div><span>Profit each</span><b class="${good?'up':'down'}">${r.profit!=null?gp(r.profit):'—'}</b><small>after tax · ${r.roi!=null?r.roi.toFixed(1)+'% ROI':''}</small></div>
+      <div><span>Every 4 hours</span><b style="color:var(--gold2)">${good?gp(qty*r.profit):'—'}</b><small>about ${qty.toLocaleString()} flips</small></div>
+    </div>
+    <p class="note" style="margin-top:8px">${good?'Margins move all day, so check the price in-game before a big offer. Tap for the chart.':'The margin closed since this morning. Tap to see the latest prices.'}</p>
+  </div>`;
 }
 function renderMarket(){
   if(!S.rows.length) return;
@@ -1046,7 +1116,7 @@ function showAlertForm(){
   f.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
     if(b.dataset.side||b.dataset.dir){ f.dataset.v=$('#aPrice').value; if(b.dataset.side){ st.side=b.dataset.side; f.dataset.v=''; } if(b.dataset.dir) st.dir=b.dataset.dir; draw(); }
     if(b.id==='saveAlert'){ const v=parseGp($('#aPrice').value); if(!v){ toast('Enter a valid price'); return; }
-      S.alerts.push({id, side:st.side, dir:st.dir, price:v, hit:false}); save('gl_alerts',S.alerts); askNotify();
+      S.alerts.push({id, side:st.side, dir:st.dir, price:v, hit:false, armed:Date.now()}); save('gl_alerts',S.alerts); askNotify();
       f.innerHTML=''; f.dataset.v=''; renderAlerts(); checkAlerts(); toast('Alert saved'); } };
 }
 function parseGp(s){ s=String(s).trim().toLowerCase().replace(/[,\sgp]/g,''); const m=s.match(/^([\d.]+)([kmb]?)$/); if(!m) return 0; return Math.round(parseFloat(m[1])*({k:1e3,m:1e6,b:1e9}[m[2]]||1)); }
@@ -1152,6 +1222,225 @@ function headerCells(table){
   const tr=[...table.querySelectorAll('tr')].find(r=>r.querySelector('th')); if(!tr) return [];
   const out=[]; [...tr.children].forEach(c=>{ const n=parseInt(c.getAttribute('colspan')||'1'); const t=(c.textContent+' '+[...c.querySelectorAll('img,a,abbr')].map(e=>e.getAttribute('alt')||e.getAttribute('title')||'').join(' ')).trim().toLowerCase(); for(let i=0;i<n;i++) out.push(t); });
   return out;
+}
+
+
+/* ================= SLAYER ================= */
+// [wiki page, short name, combat needed, slayer needed]
+const SL_MASTERS=[['Turael','Turael',0,0],['Spria','Spria',0,0],['Mazchna','Mazchna',20,0],['Vannaka','Vannaka',40,0],['Chaeldar','Chaeldar',70,0],
+  ['Konar quo Maten','Konar',75,0],['Nieve','Nieve',85,0],['Duradel','Duradel',100,50],['Krystilia','Krystilia',0,0]];
+S.slMaster=load('gl_slmaster',null); S.slTask=load('gl_sltask',null); S.slBlock=load('gl_slblock',{}); S.slUnl=load('gl_slunl',{});
+S.slStreak=load('gl_slstreak',0); S.slCache=load('gl_slcache',{}); S.slTasks=null;
+function recMaster(){
+  if(!S.player) return 'Duradel';
+  const cb=combatLevel(), sl=lvl('slayer');
+  if(cb>=100 && sl>=50) return 'Duradel'; if(cb>=85) return 'Nieve'; if(cb>=75) return 'Konar quo Maten';
+  if(cb>=70) return 'Chaeldar'; if(cb>=40) return 'Vannaka'; if(cb>=20) return 'Mazchna'; return 'Turael';
+}
+function parseSlayerTable(doc){
+  for(const t of doc.querySelectorAll('table')){
+    const rows=[...t.querySelectorAll('tr')]; if(!rows.length) continue;
+    const head=[...rows[0].children].map(c=>c.textContent.trim().toLowerCase());
+    const iW=head.findIndex(h=>h.startsWith('weight')), iM=head.findIndex(h=>h.startsWith('monster')||h==='task'||h.startsWith('assignment'));
+    if(iW<0 || iM<0) continue;
+    const iA=head.findIndex(h=>h.startsWith('amount')), iE=head.findIndex(h=>h.startsWith('extended')), iR=head.findIndex(h=>h.includes('requirement')), iL=head.findIndex(h=>h.startsWith('alternative'));
+    const out=[];
+    for(const tr of rows.slice(1)){
+      const td=[...tr.children]; if(tr.querySelector('th') || td.length<=Math.max(iW,iM)) continue;
+      td.forEach(c=>c.querySelectorAll('sup.reference,.reference').forEach(x=>x.remove()));
+      const w=parseFloat(td[iW].textContent.replace(/[^\d.]/g,'')); if(!(w>0)) continue;
+      const txt=c=>c?c.textContent.replace(/\s+/g,' ').trim():'';
+      const a=td[iM].querySelector('a'), req=iR>=0?td[iR]:null, skills={};
+      if(req) req.querySelectorAll('.scp[data-skill]').forEach(s=>{ const sk=s.getAttribute('data-skill'), L=parseInt(s.getAttribute('data-level'));
+        if(L>0) skills[sk.toLowerCase()]=L; s.textContent=L>0?`${L} ${sk}`:sk; });
+      const reqText=txt(req);
+      out.push({name:txt(td[iM]), href:a?a.getAttribute('href'):null, amount:iA>=0?txt(td[iA]):'', ext:iE>=0?txt(td[iE]).replace(/^N\/A$/,''):'',
+        req:reqText, skills, alts:iL>=0?txt(td[iL]).replace(/^(N\/A|None)$/,''):'', weight:w,
+        unlock: /unlock/i.test(reqText) && /(reward points|ability)/i.test(reqText)});
+    }
+    if(out.length) return out;
+  }
+  return null;
+}
+function slLock(t){
+  if(!S.player) return '';
+  for(const [k,L] of Object.entries(t.skills)){
+    if(k==='combat'){ if(combatLevel()<L) return `Needs ${L} combat`; continue; }
+    if(SKILLS.includes(k) && lvl(k)<L) return `Needs ${L} ${skillName(k)}`;
+  }
+  return '';
+}
+const slKey = t => S.slMaster+'|'+t.name;
+function slCounts(t){ return !slLock(t) && !S.slBlock[t.name] && (!t.unlock || S.slUnl[t.name]); }
+async function loadSlayer(force){
+  const m=S.slMaster||recMaster(); S.slMaster=m;
+  renderSlayerShell();
+  const c=S.slCache[m];
+  if(!force && c && Date.now()-c.at<3*864e5){ S.slTasks=c.tasks; renderSlayer(); return; }
+  $('#slList').innerHTML=loaderHTML('Asking '+esc(SL_MASTERS.find(x=>x[0]===m)[1])+' for the task list…'); $('#slInfo').innerHTML='';
+  try{
+    let doc=await wikiParse(m), tasks=parseSlayerTable(doc);
+    if(!tasks){ doc=await wikiParse(m+'/Slayer assignments'); tasks=parseSlayerTable(doc); }
+    if(!tasks) throw new Error('Couldn’t read the task list');
+    if(S.slMaster!==m) return;
+    S.slTasks=tasks; S.slCache[m]={at:Date.now(), tasks}; save('gl_slcache',S.slCache); renderSlayer();
+  }catch(e){
+    if(c){ S.slTasks=c.tasks; renderSlayer(); return; }
+    $('#slList').innerHTML=`<div class="empty">Couldn’t load the task list (${esc(e.message)}).<br><button class="chip" id="slRetry" style="margin-top:10px">Try again</button></div>`;
+  }
+}
+function renderSlayerShell(){
+  const rec=recMaster();
+  $('#slMasters').innerHTML=SL_MASTERS.map(([p,n])=>`<button class="chip ${S.slMaster===p?'on':''}" data-slm="${esc(p)}">${n}${p===rec&&S.player?' ⭐':''}</button>`).join('');
+  renderSlayerTask();
+}
+function renderSlayerTask(){
+  const el=$('#slTask'), t=S.slTask;
+  if(!t){ el.innerHTML=`<div class="pcard"><b>No task being tracked</b><p class="note" style="margin-top:4px">Got a task? Tap it in the list below and hit “Track this task” to count your kills here.${S.slStreak?` · Tasks finished here: ${S.slStreak}`:''}</p></div>`; return; }
+  const left=Math.max(0,t.total-t.done), pc=Math.min(100,t.done/t.total*100);
+  el.innerHTML=`<div class="pcard sltrack">
+    <div style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><div class="nm" style="font-weight:700;font-size:16px">🗡️ ${esc(t.name)}</div><div class="sub" style="font-size:12.5px;color:var(--muted)">from ${esc(t.master)}</div></div>
+      <div class="num" style="text-align:right"><b style="font-size:20px;color:var(--gold2)">${left}</b><div style="font-size:11px;color:var(--dim)">left of ${t.total}</div></div></div>
+    <div class="prog" style="margin-top:10px"><i style="width:${pc}%"></i></div>
+    ${left===0?`<p style="margin-top:10px;font-weight:700;color:var(--green)">Task complete! 🎉 Head back to a master.</p>
+      <div class="btns"><button class="btn pri" id="slFinish">Done, clear it</button></div>`
+    :`<div class="slbtns"><button data-slk="-1">−1</button><button data-slk="1">+1</button><button data-slk="5">+5</button><button data-slk="10">+10</button></div>`}
+    <div class="factions sm" style="margin-top:8px">${t.href?`<a class="fa" href="${WIKI}${esc(t.href)}" target="_blank" rel="noopener" style="text-decoration:none">📖 Task guide</a>`:''}<button class="fa" id="slEdit">✏️ Change amount</button><button class="fa fmore" id="slCancel">Stop tracking</button></div>
+  </div>`;
+}
+function renderSlayer(){
+  const tasks=S.slTasks; if(!tasks) return;
+  const m=SL_MASTERS.find(x=>x[0]===S.slMaster), counted=tasks.filter(slCounts), tot=counted.reduce((a,t)=>a+t.weight,0)||1;
+  const rec=recMaster();
+  $('#slInfo').innerHTML=`<div class="note" style="margin:0 0 10px">${m[2]||m[3]?`${esc(m[1])} needs ${m[2]?m[2]+' combat':''}${m[2]&&m[3]?' and ':''}${m[3]?m[3]+' Slayer':''}. `:''}${S.player?(S.slMaster===rec?'⭐ Best master for your levels. ':`⭐ ${esc(SL_MASTERS.find(x=>x[0]===rec)[1])} is the best master for your levels. `):'Look up your name above to hide tasks you can’t get yet. '}${counted.length} of ${tasks.length} tasks count toward your odds.</div>`;
+  const rows=tasks.map((t,i)=>({t,i,lock:slLock(t),chance:slCounts(t)?t.weight/tot*100:0}));
+  rows.sort((a,b)=>(b.chance-a.chance)||(a.lock?1:0)-(b.lock?1:0)||b.t.weight-a.t.weight);
+  $('#slList').innerHTML=rows.map(({t,i,lock,chance})=>{
+    const tag = lock?`<span class="tag stale">${esc(lock)}</span>` : S.slBlock[t.name]?'<span class="tag stale">Blocked</span>' : (t.unlock&&!S.slUnl[t.name])?'<span class="tag">Needs unlock</span>':'';
+    return `<button class="row${chance?'':' dimrow'}" data-sltask="${i}"><div class="ic">🗡️</div><div class="mid"><div class="nm">${esc(t.name)}${tag}</div><div class="sub">${esc(t.amount||'?')} kills${t.ext?` · extended ${esc(t.ext)}`:''}</div></div>
+      <div class="rt num"><div class="big" style="color:${chance?'var(--gold2)':'var(--dim)'}">${chance?chance.toFixed(chance<1?1:0)+'%':'—'}</div><div class="sm">weight ${t.weight}</div></div></button>`; }).join('');
+}
+function openSlayerTask(i){
+  const t=S.slTasks[i]; if(!t) return; S.openId=null;
+  const counted=S.slTasks.filter(slCounts), tot=counted.reduce((a,x)=>a+x.weight,0)||1, lock=slLock(t), ch=slCounts(t)?t.weight/tot*100:0;
+  const lo=parseInt((t.amount.match(/\d+/)||[0])[0])||0;
+  openSheet(`<div class="shead"><div class="ic">🗡️</div><div><h3>${esc(t.name)}</h3><div class="examine">${esc(SL_MASTERS.find(x=>x[0]===S.slMaster)[1])} · ${ch?ch.toFixed(1)+'% chance':'not in your odds'}</div></div></div>
+    <div class="kv num"><div><span>Amount</span><b>${esc(t.amount||'?')}</b><small>${t.ext?'extended '+esc(t.ext):'kills'}</small></div><div><span>Weight</span><b>${t.weight}</b><small>of ${tot} counted</small></div></div>
+    ${t.req?`<h4 class="sh4">Requirements</h4><p>${esc(t.req)}</p>`:''}${lock?`<p style="color:var(--red);margin-top:4px">${esc(lock)} — you can’t get this task yet.</p>`:''}
+    ${t.alts?`<h4 class="sh4">Also counts</h4><p>${esc(t.alts)}</p>`:''}
+    <div class="form" style="margin-top:10px"><label>How many were you given?<input id="slAmt" type="number" inputmode="numeric" min="1" value="${lo||''}" placeholder="e.g. 150"></label></div>
+    <div class="btns"><button class="btn pri" id="slStart" data-sli="${i}">Track this task</button>${t.href?`<a class="btn" href="${WIKI}${esc(t.href)}" target="_blank" rel="noopener">📖 Task guide</a>`:''}</div>
+    <div class="btns"><button class="btn" data-slblock="${i}">${S.slBlock[t.name]?'Unblock':'I blocked this task'}</button>${t.unlock?`<button class="btn" data-slunl="${i}">${S.slUnl[t.name]?'Not unlocked':'I unlocked this'}</button>`:''}</div>
+    <p class="note">Blocked tasks and locked rewards are left out of your odds, so the chances show what you’ll really get.</p>
+    <div class="btns"><button class="btn" id="closeSheet">Close</button></div>`);
+}
+function slayerClick(t){
+  if(t.dataset.slm){ S.slMaster=t.dataset.slm; save('gl_slmaster',S.slMaster); loadSlayer(); return true; }
+  if(t.id==='slRetry'){ loadSlayer(true); return true; }
+  if(t.dataset.slk){ const k=+t.dataset.slk; S.slTask.done=Math.max(0,Math.min(S.slTask.total,S.slTask.done+k)); save('gl_sltask',S.slTask); renderSlayerTask(); return true; }
+  if(t.id==='slFinish'){ S.slStreak++; save('gl_slstreak',S.slStreak); S.slTask=null; save('gl_sltask',null); renderSlayerTask(); toast('Nice! Task finished'); return true; }
+  if(t.id==='slCancel'){ if(!confirm('Stop tracking this task?')) return true; S.slTask=null; save('gl_sltask',null); renderSlayerTask(); return true; }
+  if(t.id==='slEdit'){ const n=parseInt(prompt('How many were you given in total?', S.slTask.total)); if(n>0){ S.slTask.total=n; S.slTask.done=Math.min(S.slTask.done,n); save('gl_sltask',S.slTask); renderSlayerTask(); } return true; }
+  if(t.id==='slStart'){ const task=S.slTasks[+t.dataset.sli], n=parseInt($('#slAmt').value); if(!(n>0)){ toast('Enter how many you were given'); return true; }
+    S.slTask={name:task.name, master:SL_MASTERS.find(x=>x[0]===S.slMaster)[1], total:n, done:0, href:task.href, at:Date.now()}; save('gl_sltask',S.slTask);
+    closeSheet(); renderSlayerTask(); window.scrollTo({top:0,behavior:'smooth'}); toast('Tracking '+task.name); return true; }
+  if(t.dataset.slblock!=null){ const task=S.slTasks[+t.dataset.slblock]; if(S.slBlock[task.name]) delete S.slBlock[task.name]; else S.slBlock[task.name]=1; save('gl_slblock',S.slBlock); renderSlayer(); openSlayerTask(+t.dataset.slblock); return true; }
+  if(t.dataset.slunl!=null){ const task=S.slTasks[+t.dataset.slunl]; if(S.slUnl[task.name]) delete S.slUnl[task.name]; else S.slUnl[task.name]=1; save('gl_slunl',S.slUnl); renderSlayer(); openSlayerTask(+t.dataset.slunl); return true; }
+  return false;
+}
+
+/* ================= FRIENDS ================= */
+S.friends=load('gl_friends',[]); S.fstats=load('gl_fstats',{}); S.frMetric=load('gl_frmetric','overall'); S.group=load('gl_group',null);
+function combatOf(sk){ const L=k=>sk?.[k]?.level??1;
+  const base=0.25*(L('defence')+Math.max(10,L('hitpoints'))+Math.floor(L('prayer')/2));
+  return Math.floor(base+Math.max(0.325*(L('attack')+L('strength')),0.325*Math.floor(3*L('ranged')/2),0.325*Math.floor(3*L('magic')/2))); }
+function frVal(sk,m){ if(m==='combat') return combatOf(sk); if(m==='xp') return sk?.overall?.experience||0; return sk?.[m]?.level||(m==='overall'?0:1); }
+const frLabel = m => m==='overall'?'Total level':m==='combat'?'Combat':m==='xp'?'Total XP':skillName(m);
+async function womPlayer(name, update){
+  const u=`${WOM}/players/${encodeURIComponent(name)}`;
+  let r=update ? await fetch(u,{method:'POST'}) : await fetch(u);
+  if(!r.ok && !update && r.status===404) r=await fetch(u,{method:'POST'});
+  if(!r.ok && update) r=await fetch(u);
+  if(!r.ok){ let m=''; try{ m=(await r.json()).message||''; }catch(e){} throw new Error(r.status===404?'Not on the hiscores':(m||'Wise Old Man is busy — try again in a minute')); }
+  const d=await r.json(); if(!d.latestSnapshot) throw new Error('No stats yet');
+  return {name:d.displayName||name, at:Date.now(), skills:d.latestSnapshot.data.skills||{}, type:d.type};
+}
+async function loadFriends(force){
+  renderFriends();
+  for(const n of S.friends){
+    const c=S.fstats[n.toLowerCase()];
+    if(!force && c && Date.now()-c.at<30*60e3) continue;
+    try{ S.fstats[n.toLowerCase()]=await womPlayer(n, force); }catch(e){ S.fstats[n.toLowerCase()]={...(c||{name:n}), err:e.message, at:c?c.at:0}; }
+    save('gl_fstats',S.fstats); renderFriends();
+    if(force) await new Promise(r=>setTimeout(r,1200)); // stay under Wise Old Man's rate limit
+  }
+  if(force) toast('Stats refreshed');
+}
+function renderFriends(){
+  const sel=$('#frMetric'); if(sel && !sel.options.length){
+    sel.innerHTML=[['overall','Total level'],['combat','Combat level'],['xp','Total XP'],...SKILLS.map(k=>[k,skillName(k)])].map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
+  }
+  if(sel) sel.value=S.frMetric;
+  const m=S.frMetric, people=[];
+  if(S.player) people.push({me:true, name:S.player.name, skills:S.player.skills});
+  S.friends.forEach(n=>{ const c=S.fstats[n.toLowerCase()]; people.push({name:c?.name||n, key:n, skills:c?.skills, err:c?.err, loading:!c||(!c.skills&&!c.err)}); });
+  const el=$('#frBoard');
+  if(!S.friends.length){ el.innerHTML=`<div class="empty">Add a friend’s RuneScape name above to see who’s ahead.${S.player?'':'<br>Look up your own name too, so you’re on the board.'}</div>`; return; }
+  people.sort((a,b)=>(b.skills?frVal(b.skills,m):-1)-(a.skills?frVal(a.skills,m):-1));
+  el.innerHTML=people.map((p,i)=>{
+    const v=p.skills?frVal(p.skills,m):null;
+    return `<button class="row${p.me?' merow':''}" ${p.me?'':`data-friend="${esc(p.key)}"`}><div class="ic num" style="font-weight:800;color:${i<3?'var(--gold2)':'var(--muted)'}">${p.skills?'#'+(i+1):'…'}</div>
+      <div class="mid"><div class="nm">${esc(p.name)}${p.me?'<span class="tag g">You</span>':''}</div><div class="sub">${p.skills?`Total ${(p.skills.overall?.level||0).toLocaleString()} · Combat ${combatOf(p.skills)}`:p.err?esc(p.err):'Loading…'}</div></div>
+      <div class="rt num"><div class="big" style="color:var(--gold2)">${v==null?'—':m==='xp'?gp(v,1):v.toLocaleString()}</div><div class="sm">${frLabel(m)}</div></div></button>`; }).join('');
+}
+function openFriend(key){
+  const c=S.fstats[key.toLowerCase()], me=S.player; S.openId=null;
+  if(!c || !c.skills){ openSheet(`<div class="shead"><div class="ic">👤</div><div><h3>${esc(key)}</h3><div class="examine">${esc(c?.err||'Loading…')}</div></div></div>
+    <div class="btns"><button class="btn" data-frdel="${esc(key)}" style="color:var(--red)">Remove friend</button><button class="btn" id="closeSheet">Close</button></div>`); return; }
+  const list=['overall',...SKILLS];
+  let ahead=0, behind=0;
+  const rows=list.map(k=>{
+    const t=c.skills[k]?.level||1, y=me?(me.skills[k]?.level||1):null;
+    if(me && k!=='overall'){ if(y>t) ahead++; else if(t>y) behind++; }
+    const max=Math.max(t,y||0,1), col=y==null?'var(--muted)':y>t?'var(--green)':y<t?'var(--red)':'var(--muted)';
+    return `<div class="h2h"><img src="${k==='overall'?ICON_BASE+'Stats_icon.png':skillIcon(k)}" alt="" onerror="this.style.visibility='hidden'"><span class="h2n">${k==='overall'?'Total':skillName(k)}</span>
+      ${me?`<b class="num" style="color:${col}">${y}</b><div class="h2bar"><i style="width:${(y/max*100).toFixed(0)}%;background:var(--gold)"></i></div><div class="h2bar"><i style="width:${(t/max*100).toFixed(0)}%;background:var(--blue)"></i></div>`:''}<b class="num">${t}</b></div>`; }).join('');
+  openSheet(`<div class="shead"><div class="ic">👤</div><div><h3>${esc(c.name)}</h3><div class="examine">Combat ${combatOf(c.skills)} · total ${(c.skills.overall?.level||0).toLocaleString()} · updated ${ago(Math.floor(c.at/1000))}</div></div></div>
+    ${me?`<p style="margin-top:0"><b style="color:var(--green)">You’re ahead in ${ahead}</b> · <b style="color:var(--red)">they’re ahead in ${behind}</b> <span style="color:var(--dim)">(gold = you, blue = ${esc(c.name)})</span></p>`:'<p class="note" style="margin-top:0">Look up your own name to compare head to head.</p>'}
+    <div class="h2hlist">${rows}</div>
+    <div class="btns"><button class="btn" data-frdel="${esc(key)}" style="color:var(--red)">Remove friend</button><button class="btn" id="closeSheet">Close</button></div>`);
+}
+async function loadGroup(q){
+  const out=$('#grpOut'); q=(q||'').trim(); if(!q){ toast('Type your clan’s name or Wise Old Man group number'); return; }
+  out.innerHTML=loaderHTML('Finding your clan…');
+  try{
+    let id=/^\d+$/.test(q)?+q:null, name=q;
+    if(!id){
+      const r=await fetch(`${WOM}/groups?name=${encodeURIComponent(q)}&limit=10`); const list=r.ok?await r.json():[];
+      const exact=list.find(g=>g.name.toLowerCase()===q.toLowerCase());
+      if(exact){ id=exact.id; name=exact.name; }
+      else if(list.length){ out.innerHTML=`<p class="note" style="margin-top:0">Which one is yours?</p><div class="list">${list.map(g=>`<button class="row" data-grp="${g.id}"><div class="ic">🛡️</div><div class="mid"><div class="nm">${esc(g.name)}</div><div class="sub">${g.memberCount||0} members</div></div></button>`).join('')}</div>`; return; }
+      else throw new Error('No clan with that name on Wise Old Man');
+    } else { const r=await fetch(`${WOM}/groups/${id}`); if(r.ok){ const g=await r.json(); name=g.name||name; } }
+    const metric=SKILLS.includes(S.frMetric)?S.frMetric:'overall';
+    const r=await fetch(`${WOM}/groups/${id}/hiscores?metric=${metric}&limit=50`); if(!r.ok) throw new Error('Couldn’t load that clan');
+    const rows=await r.json();
+    S.group={id,name}; save('gl_group',S.group); $('#grpIn').value=name;
+    out.innerHTML=`<p class="note" style="margin-top:0">${esc(name)} · top ${rows.length} by ${metric==='overall'?'total level':skillName(metric)}</p><div class="list">${rows.map((x,i)=>{
+      const pn=x.player?.displayName||x.player?.username||'?', me=S.player && pn.toLowerCase()===S.player.name.toLowerCase();
+      return `<div class="row${me?' merow':''}"><div class="ic num" style="font-weight:800;color:${i<3?'var(--gold2)':'var(--muted)'}">#${i+1}</div><div class="mid"><div class="nm">${esc(pn)}${me?'<span class="tag g">You</span>':''}</div><div class="sub">${x.data?.experience!=null?gp(x.data.experience,1)+' XP':''}</div></div><div class="rt num"><div class="big" style="color:var(--gold2)">${(x.data?.level??'—').toLocaleString()}</div><div class="sm">level</div></div></div>`; }).join('')}</div>`;
+  }catch(e){ out.innerHTML=`<p class="note" style="color:var(--red);margin-top:0">${esc(e.message)}</p>`; }
+}
+function friendsClick(t){
+  if(t.id==='frAdd'){ const n=$('#frIn').value.trim(); if(!n) { toast('Type a RuneScape name'); return true; }
+    if(S.friends.some(x=>x.toLowerCase()===n.toLowerCase())){ toast('Already on your list'); return true; }
+    if(S.friends.length>=25){ toast('That’s the max of 25 friends'); return true; }
+    S.friends.push(n); save('gl_friends',S.friends); $('#frIn').value=''; loadFriends(); return true; }
+  if(t.id==='frRefresh'){ loadFriends(true); return true; }
+  if(t.dataset.frdel){ const k=t.dataset.frdel.toLowerCase(); S.friends=S.friends.filter(x=>x.toLowerCase()!==k); delete S.fstats[k]; save('gl_friends',S.friends); save('gl_fstats',S.fstats); closeSheet(); renderFriends(); toast('Removed'); return true; }
+  if(t.id==='grpGo'){ loadGroup($('#grpIn').value); return true; }
+  if(t.dataset.grp){ loadGroup(t.dataset.grp); return true; }
+  return false;
 }
 
 /* ================= QUESTS ================= */
@@ -1964,7 +2253,7 @@ S.hidden = load('gl_hidden',[]); S.isAdmin = load('gl_isadmin',false); S.asPlaye
 const adminView = () => S.isAdmin && !S.asPlayer;  // admin, and not previewing the app as a normal player
 // Pages the admin can switch off for everyone ("Page being worked on").
 const PAGES = [['v-home','Home'],['m-flips','Market · Flips'],['m-budget','Market · Budget'],['m-money','Market · Money making'],['m-alch','Market · High alching'],
-  ['p-skills','Player · Skills'],['p-train','Player · Training'],['p-quests','Player · Quests'],['p-bosses','Player · Bosses'],['v-timers','Timers'],['v-forum','Forum'],
+  ['p-skills','Player · Skills'],['p-train','Player · Training'],['p-slayer','Player · Slayer'],['p-quests','Player · Quests'],['p-bosses','Player · Bosses'],['p-friends','Player · Friends'],['v-timers','Timers'],['v-forum','Forum'],
   ['s-port','Saved · Flips'],['s-bank','Saved · Bank'],['s-watch','Saved · Watchlist'],['s-alerts','Saved · Alerts']];
 function applyHidden(){
   PAGES.forEach(([id])=>{ const el=document.getElementById(id); if(!el) return; const h=S.hidden.includes(id);
@@ -2198,6 +2487,7 @@ async function forumSubmit(btn){
     const j=await forumCall('',{action:'post', ch:S.fpostCh||'general', name:S.fname, title:$('#fTitle').value, body:$('#fBody').value, agree:true});
     if(j.tag){ S.mytag=j.tag; save('gl_mytag',j.tag); }
     closeSheet(); toast(j.admin?'Posted as Admin 👑':'Posted!'); S.fthreads=[]; markSeen(j.id,0); openThread(j.id);
+    if(!S.push && pushOK()) setTimeout(()=>toast('Tip: turn on notifications in ⚙️ to hear when someone replies'),3600);
   }catch(e){ toast(e.message); btn.disabled=false; btn.textContent=old; }
 }
 function openPostMenu(id, tag, isOp){
@@ -2230,6 +2520,82 @@ function jumpTo(id){
   el.scrollIntoView({behavior:'smooth',block:'center'}); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 setInterval(()=>{ if(document.hidden || S.tab!=='forum' || !FORUM_URL) return; if(S.fthread) refreshThread(); else loadForum(); }, 20000);
+
+
+/* ================= NOTIFICATIONS (work even when the app is closed) ================= */
+S.push = load('gl_push', null);
+S.pushPrefs = load('gl_pushprefs', {alerts:true, timers:true, forum:true});
+const pushOK = () => !!FORUM_URL && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function b64uToBytes(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); }
+async function pushPost(path, body){
+  const r=await fetch('/api/push/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body, client:S.client})});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(!r.ok){ const err=new Error(j.error||('Error '+r.status)); err.resub=!!j.resubscribe; throw err; }
+  return j;
+}
+async function enablePush(){
+  if(!pushOK()) throw new Error('This browser can’t show notifications.');
+  const perm = Notification.permission==='granted' ? 'granted' : await Notification.requestPermission();
+  if(perm!=='granted') throw new Error('Notifications are blocked. Allow them for this site in your browser’s site settings.');
+  const reg = await navigator.serviceWorker.ready;
+  const {key} = await (await fetch('/api/push/key',{cache:'no-store'})).json();
+  const want = b64uToBytes(key);
+  let sub = await reg.pushManager.getSubscription();
+  if(sub){ const have=sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+    if(!have || have.length!==want.length || have.some((v,i)=>v!==want[i])){ await sub.unsubscribe(); sub=null; } }
+  if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:want});
+  await pushPost('subscribe',{sub:sub.toJSON(), prefs:S.pushPrefs});
+  S.push={endpoint:sub.endpoint}; save('gl_push',S.push);
+  await syncPush();
+}
+async function disablePush(){
+  try{ const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription();
+    if(sub){ try{ await pushPost('unsubscribe',{endpoint:sub.endpoint}); }catch(e){} await sub.unsubscribe(); } }catch(e){}
+  S.push=null; save('gl_push',null);
+}
+let pushT;
+function queueSync(){ if(!S.push) return; clearTimeout(pushT); pushT=setTimeout(()=>syncPush().catch(()=>{}),1500); }
+// Sends this phone's armed price alerts and running timers to the server, so it can buzz you later.
+async function syncPush(){
+  if(!S.push || !pushOK()) return;
+  const now=Date.now();
+  const alerts=S.alerts.filter(a=>!a.hit).map(a=>({k:`${a.id}:${a.side}:${a.dir}:${a.price}:${a.armed||0}`, item:a.id, name:S.map[a.id]?.name||'Item', side:a.side, dir:a.dir, price:a.price}));
+  const timers=S.timers.filter(t=>!t.notified && t.end>now).map(t=>({k:String(t.start), label:`${t.em} ${t.name}`, loc:t.loc||'', at:t.end}));
+  try{ await pushPost('sync',{endpoint:S.push.endpoint, alerts, timers, prefs:S.pushPrefs}); }
+  catch(e){ if(e.resub && Notification.permission==='granted'){ S.push=null; await enablePush(); } else throw e; }
+}
+{ const plain=save; save=(k,v)=>{ plain(k,v); if(k==='gl_alerts'||k==='gl_timers') queueSync(); }; }
+function renderPushBox(){
+  const el=$('#pushBox'); if(!el) return;
+  if(!pushOK()){ el.innerHTML=`<p class="note" style="margin-top:0">${FORUM_URL?'This browser can’t show notifications. On Android, use Chrome. On iPhone, add the app to your Home Screen first, then open it from there.':'Notifications work once the app is online.'}</p>`; return; }
+  if(!S.push){ el.innerHTML=`<div class="btns" style="margin-top:0"><button class="btn pri" id="pushOn">🔔 Turn on notifications</button></div>`; return; }
+  const row=(k,n)=>`<label class="admrow"><input type="checkbox" data-pushpref="${k}" ${S.pushPrefs[k]!==false?'checked':''}>${n}</label>`;
+  el.innerHTML=`<p style="margin-top:0"><b style="color:var(--green)">✓ On for this phone</b></p>
+    ${row('alerts','Price alerts')}${row('timers','Farming &amp; other timers')}${row('forum','Replies to my forum posts')}
+    <div class="btns"><button class="btn" id="pushTest">Send a test</button><button class="btn" id="pushOff">Turn off</button></div>`;
+}
+async function pushClick(t){
+  if(t.id==='pushOn'){ t.disabled=true; t.textContent='Turning on…';
+    try{ await enablePush(); toast('Notifications on 🔔'); }catch(e){ toast(e.message); } renderPushBox(); return true; }
+  if(t.id==='pushOff'){ await disablePush(); toast('Notifications off'); renderPushBox(); return true; }
+  if(t.id==='pushTest'){ t.disabled=true;
+    try{ await syncPush(); await pushPost('test',{endpoint:S.push.endpoint}); toast('Test sent — check your notifications'); }catch(e){ toast(e.message); }
+    t.disabled=false; return true; }
+  return false;
+}
+// Notification taps and pushes that arrive while the app is open.
+function handleOpen(href){
+  let u; try{ u=new URL(href, location.origin); }catch(e){ return; }
+  const p=u.searchParams;
+  if(p.get('thread')){ setTab('forum'); openThread(p.get('thread')); return; }
+  if(p.get('item')){ const id=+p.get('item'); if(S.map[id]) openItem(id); else S.pendingItem=id; return; }
+  if(p.get('tab')){ const t=p.get('tab'); if(['home','market','player','timers','forum','saved'].includes(t)) setTab(t); }
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e=>{
+  const d=e.data||{};
+  if(d.open) handleOpen(d.open);
+  if(Array.isArray(d.push)) d.push.filter(m=>/replied/.test(m.title||'')).forEach(m=>{ toast(m.title); if(S.tab==='forum') loadForum(); });
+});
 
 /* ================= THEME + BACKUP ================= */
 S.theme=load('gl_theme','dark');
@@ -2283,6 +2649,9 @@ function openAbout(){
     <div class="btns"><button class="btn" id="bkLoad">Restore from file</button><button class="btn" id="bkPaste">Paste a code</button></div>
     <input type="file" id="bkFile" accept=".json,application/json,text/plain" style="display:none">
     <div id="bkArea"></div>
+    <h4>Notifications</h4>
+    <p style="margin-top:0">Get a buzz for price alerts, finished farming timers and replies to your forum posts, even when the app is closed.</p>
+    <div id="pushBox"></div>
     <h4>Forum</h4>
     <p style="margin-top:0">Name: <b style="color:var(--text)">${esc(S.fname||'not set')}</b> · Blocked people: <b style="color:var(--text)">${S.blocked.length}</b>${S.blocked.length?' <button class="chip" id="fUnblock">Unblock all</button>':''}</p>
     <div class="form" style="margin-top:6px"><label>Admin key (only for the app owner — gives your posts an Admin badge and lets you delete posts and ban people)<input id="adminIn" type="password" value="${esc(S.adminKey)}" autocomplete="off"></label></div>
@@ -2304,7 +2673,9 @@ function openAbout(){
     if(S.isAdmin){ st.innerHTML='<b style="color:var(--green)">✓ You’re the admin.</b> Your forum posts show an Admin badge.'; toast('You’re the admin 👑'); }
     else st.innerHTML='<b style="color:var(--red)">'+esc(err?err.message:'That key didn’t work.')+'</b>';
   };
-  renderAdminTools();
+  renderAdminTools(); renderPushBox();
+  $('#pushBox').onclick=e=>{ const b=e.target.closest('button'); if(b) pushClick(b); };
+  $('#pushBox').onchange=e=>{ const c=e.target.closest('[data-pushpref]'); if(!c) return; S.pushPrefs[c.dataset.pushpref]=c.checked; save('gl_pushprefs',S.pushPrefs); syncPush().catch(err=>toast(err.message)); };
   $('#admTools').onclick=async e=>{
     const t=e.target;
     if(t.id==='admSave'){ const hidden=[...document.querySelectorAll('[data-hidepage]')].filter(c=>c.checked).map(c=>c.dataset.hidepage);
@@ -2334,7 +2705,10 @@ $('#pseg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
   document.querySelectorAll('#pseg button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('#v-player .sub-view').forEach(v=>v.classList.toggle('on',v.id==='p-'+b.dataset.p));
   if(b.dataset.p==='quests' && !S.quests) loadQuests();
-  if(b.dataset.p==='train') renderTraining(); };
+  if(b.dataset.p==='train') renderTraining();
+  if(b.dataset.p==='slayer') loadSlayer();
+  if(b.dataset.p==='friends'){ loadFriends(); if(S.group && !$('#grpOut').innerHTML) loadGroup(String(S.group.id)); }
+  b.scrollIntoView({inline:'nearest',block:'nearest'}); };
 $('#sseg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
   document.querySelectorAll('#sseg button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('#v-saved .sub-view').forEach(v=>v.classList.toggle('on',v.id==='s-'+b.dataset.s));
@@ -2367,6 +2741,9 @@ document.addEventListener('click', e=>{
   }
   const t=T.closest('button'); if(!t) return;
   if(t.id==='closeSheet'){ closeSheet(); return; }
+  if(t.dataset.sltask!=null){ openSlayerTask(+t.dataset.sltask); return; }
+  if(t.dataset.friend){ openFriend(t.dataset.friend); return; }
+  if(slayerClick(t) || friendsClick(t)) return;
   if(t.id==='lookBtn'){ lookup(); return; }
   if(t.id==='qRetry'){ loadQuests(true); return; }
   if(t.id==='qToggle'){ const n=t.dataset.name; toggleQuest(n);
@@ -2444,7 +2821,7 @@ document.addEventListener('click', e=>{
   if(t.id==='bkPaste'){ $('#bkArea').innerHTML=`<textarea id="bkIn" placeholder="Paste your backup code here"></textarea><div class="btns"><button class="btn pri" id="bkRestore">Restore</button></div>`; $('#bkIn').focus(); return; }
   if(t.id==='bkRestore'){ restoreBackup($('#bkIn').value); return; }
   if(t.dataset.delAlert!=null){ S.alerts.splice(+t.dataset.delAlert,1); save('gl_alerts',S.alerts); renderAlerts(); return; }
-  if(t.dataset.rearm!=null){ S.alerts[+t.dataset.rearm].hit=false; save('gl_alerts',S.alerts); renderAlerts(); return; }
+  if(t.dataset.rearm!=null){ S.alerts[+t.dataset.rearm].hit=false; S.alerts[+t.dataset.rearm].armed=Date.now(); save('gl_alerts',S.alerts); renderAlerts(); return; }
   if(t.dataset.qf){ S.qf=t.dataset.qf; document.querySelectorAll('#qChips .chip').forEach(c=>c.classList.toggle('on',c===t)); renderQuests(); return; }
   if(t.dataset.cat){ S.tcat = S.tcat===t.dataset.cat?null:t.dataset.cat; renderTimerCats(); return; }
   if(t.dataset.crop!=null){ const cat=CROPS[S.tcat], [n,m]=cat.items[+t.dataset.crop]; startTimer(n,cat.em,m,$('#tLoc').value.trim()); window.scrollTo({top:0,behavior:'smooth'}); return; }
@@ -2455,6 +2832,9 @@ document.addEventListener('click', e=>{
 $('#scrim').onclick=closeSheet;
 $('#asPlayer').onclick=()=>setAsPlayer(false);
 $('#fq').oninput=e=>{ S.fq=e.target.value; renderThreadList(); };
+$('#frMetric').onchange=e=>{ S.frMetric=e.target.value; save('gl_frmetric',S.frMetric); renderFriends(); if(S.group) loadGroup(String(S.group.id)); };
+$('#frIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#frAdd').click(); });
+$('#grpIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#grpGo').click(); });
 document.addEventListener('input',e=>{ if(e.target.id==='fMsg') growBox(e.target); });
 $('#aboutBtn').onclick=openAbout;
 $('#rsn').addEventListener('keydown',e=>{ if(e.key==='Enter') lookup(); });
@@ -2479,6 +2859,7 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
 setInterval(()=>{ if(S.tab==='saved') renderPort(); },30000);
 $('#rsn').value=S.rsn||'';
 { const t=load('gl_tab','home'); if(['home','market','player','timers','saved','forum'].includes(t)) setTab(t); }
+if(location.search){ const h=location.href; history.replaceState(null,'','/'); setTimeout(()=>handleOpen(h),0); }
 applyHidden(); loadConfig(); if(S.adminKey) checkAdmin();
 setInterval(loadConfig, 5*60e3);
 renderPlayerInfo(); renderSkills(); renderBosses();

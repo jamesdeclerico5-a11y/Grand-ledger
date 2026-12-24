@@ -19,7 +19,7 @@ const ADMIN_FAIL_GAP_MS = 10000; // after a wrong admin key, that connection wai
 const RESERVED_RX = /(admin|moderator|staff|owner|official|grandledger|tinkerh[ao]llow|jagex|support)/;
 const RESERVED_WORD_RX = /\bmods?\b/i;
 // Pages the admin can hide from players (they see "Page being worked on" instead).
-const PAGE_KEYS = ['v-home', 'm-flips', 'm-budget', 'm-money', 'm-alch', 'p-skills', 'p-train', 'p-quests', 'p-bosses', 'v-timers', 'v-forum', 's-port', 's-bank', 's-watch', 's-alerts'];
+const PAGE_KEYS = ['v-home', 'm-flips', 'm-budget', 'm-money', 'm-alch', 'p-skills', 'p-train', 'p-slayer', 'p-quests', 'p-bosses', 'p-friends', 'v-timers', 'v-forum', 's-port', 's-bank', 's-watch', 's-alerts'];
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, thread TEXT, ch TEXT NOT NULL, title TEXT, body TEXT NOT NULL,
@@ -105,7 +105,7 @@ async function config(env) {
   return json({ discord, hidden: await hiddenPages(env), adminReady: !!adminKey(env) });
 }
 
-async function forum(request, env, url) {
+async function forum(request, env, url, ctx) {
   if (!env.DB) return json({ error: 'The forum database is not connected yet.' }, 503);
   await ensureSchema(env);
   const now = Date.now();
@@ -186,6 +186,7 @@ async function forum(request, env, url) {
     const { results: rl } = await env.DB.prepare('SELECT k, t FROM ratelimit WHERE k IN (?, ?)').bind(ipKey, userKey).all();
     if (!isAdmin && rl.some(r => now - r.t < (r.k === userKey ? POST_GAP_MS : IP_GAP_MS))) return json({ error: 'Slow down — wait a few seconds between posts.' }, 429);
 
+    let notify = null;
     const id = newId(), stmts = [
       env.DB.prepare('INSERT OR REPLACE INTO ratelimit (k, t) VALUES (?, ?)').bind(ipKey, now),
       env.DB.prepare('INSERT OR REPLACE INTO ratelimit (k, t) VALUES (?, ?)').bind(userKey, now)
@@ -194,17 +195,19 @@ async function forum(request, env, url) {
       const ch = CHANNELS.includes(b.ch) ? b.ch : 'general';
       stmts.push(env.DB.prepare('INSERT INTO posts (id, thread, ch, title, body, name, tag, t, last, admin) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, ch, title, body, name, tag, now, now, isAdmin ? 1 : 0));
     } else {
-      const parent = await env.DB.prepare('SELECT ch FROM posts WHERE id = ? AND thread IS NULL AND hidden = 0').bind(String(b.thread || '')).first();
+      const parent = await env.DB.prepare('SELECT ch, tag, title FROM posts WHERE id = ? AND thread IS NULL AND hidden = 0').bind(String(b.thread || '')).first();
       if (!parent) return json({ error: 'That post was removed.' }, 404);
-      let replyTo = null;
+      let replyTo = null, replyTag = null;
       if (b.reply_to) {
-        const target = await env.DB.prepare('SELECT id FROM posts WHERE id = ? AND thread = ?').bind(String(b.reply_to), String(b.thread)).first();
-        if (target) replyTo = target.id;
+        const target = await env.DB.prepare('SELECT id, tag FROM posts WHERE id = ? AND thread = ?').bind(String(b.reply_to), String(b.thread)).first();
+        if (target) { replyTo = target.id; replyTag = target.tag; }
       }
       stmts.push(env.DB.prepare('INSERT INTO posts (id, thread, ch, title, body, name, tag, t, last, admin, reply_to) VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)').bind(id, b.thread, parent.ch, body, name, tag, now, now, isAdmin ? 1 : 0, replyTo));
       stmts.push(env.DB.prepare('UPDATE posts SET replies = replies + 1, last = ? WHERE id = ?').bind(now, b.thread));
+      notify = { thread: String(b.thread), title: parent.title, fromTag: tag, fromName: name, body, toTags: [parent.tag, replyTag] };
     }
     await env.DB.batch(stmts);
+    if (notify && ctx) ctx.waitUntil(notifyReply(env, notify));
     return json({ ok: true, id, tag, admin: isAdmin });
   }
 
@@ -262,15 +265,193 @@ async function forum(request, env, url) {
   return json({ error: 'unknown action' }, 400);
 }
 
+
+/* ================= PUSH NOTIFICATIONS =================
+   Phones subscribe with the browser's push service. We never put the message itself in the push:
+   the push just wakes the app's service worker, which then asks /api/push/inbox what to show.
+   The signing key (VAPID) is made by this Worker on first use and kept in the database. */
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)$/i;
+const PUSH_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, tag TEXT NOT NULL, prefs TEXT NOT NULL, origin TEXT, t INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS push_subs_tag ON push_subs (tag)`,
+  `CREATE TABLE IF NOT EXISTS push_alerts (endpoint TEXT NOT NULL, k TEXT NOT NULL, item INTEGER NOT NULL, name TEXT, side TEXT, dir TEXT, price INTEGER, PRIMARY KEY (endpoint, k))`,
+  `CREATE TABLE IF NOT EXISTS push_timers (endpoint TEXT NOT NULL, k TEXT NOT NULL, label TEXT, loc TEXT, at INTEGER NOT NULL, PRIMARY KEY (endpoint, k))`,
+  `CREATE INDEX IF NOT EXISTS push_timers_at ON push_timers (at)`,
+  `CREATE TABLE IF NOT EXISTS push_fired (endpoint TEXT NOT NULL, k TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (endpoint, k))`,
+  `CREATE TABLE IF NOT EXISTS push_inbox (id INTEGER PRIMARY KEY AUTOINCREMENT, endpoint TEXT NOT NULL, title TEXT, body TEXT, url TEXT, t INTEGER NOT NULL)`
+];
+let pushReady = false;
+async function ensurePush(env) {
+  await ensureSchema(env);
+  if (!pushReady) { await env.DB.batch(PUSH_SCHEMA.map(q => env.DB.prepare(q))); pushReady = true; }
+}
+const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64uText = s => b64u(new TextEncoder().encode(s));
+let vapidCache = null;
+async function vapid(env) {
+  if (vapidCache) return vapidCache;
+  let row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'vapid'").first();
+  if (!row) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    const pub = b64u(await crypto.subtle.exportKey('raw', kp.publicKey));
+    await env.DB.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('vapid', ?)").bind(JSON.stringify({ pub, jwk })).run();
+    row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'vapid'").first();
+  }
+  const v = JSON.parse(row.v);
+  const key = await crypto.subtle.importKey('jwk', { ...v.jwk, key_ops: ['sign'] }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  vapidCache = { pub: v.pub, key };
+  return vapidCache;
+}
+// Sends an empty "wake up" push. Returns false if the subscription is gone for good.
+async function sendPush(env, sub) {
+  const { pub, key } = await vapid(env);
+  const aud = new URL(sub.endpoint).origin;
+  const head = b64uText(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+  const body = b64uText(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: sub.origin || 'https://github.com' }));
+  const sig = b64u(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(head + '.' + body)));
+  try {
+    const r = await fetch(sub.endpoint, { method: 'POST', body: '', headers: { TTL: '86400', Urgency: 'high', Authorization: `vapid t=${head}.${body}.${sig}, k=${pub}` } });
+    if (r.status === 404 || r.status === 410) return false;
+  } catch (e) { /* try again next time */ }
+  return true;
+}
+async function dropSub(env, endpoint) {
+  await env.DB.batch(['push_subs', 'push_alerts', 'push_timers', 'push_fired', 'push_inbox']
+    .map(t => env.DB.prepare(`DELETE FROM ${t} WHERE endpoint = ?`).bind(endpoint)));
+}
+// Queue messages, then wake each phone once.
+async function deliver(env, msgs) {
+  if (!msgs.length) return;
+  const now = Date.now();
+  await env.DB.batch(msgs.map(m => env.DB.prepare('INSERT INTO push_inbox (endpoint, title, body, url, t) VALUES (?, ?, ?, ?, ?)')
+    .bind(m.endpoint, m.title.slice(0, 120), (m.body || '').slice(0, 240), m.url || '/', now)));
+  const eps = [...new Set(msgs.map(m => m.endpoint))].slice(0, 30);
+  const subs = (await env.DB.prepare(`SELECT endpoint, origin FROM push_subs WHERE endpoint IN (${eps.map(() => '?').join(',')})`).bind(...eps).all()).results;
+  for (const s of subs) if (!(await sendPush(env, s))) await dropSub(env, s.endpoint);
+}
+const prefsOf = s => { try { return JSON.parse(s.prefs || '{}'); } catch (e) { return {}; } };
+// Tell the thread starter (and whoever was replied to) about a new forum reply.
+async function notifyReply(env, { thread, title, fromTag, fromName, body, toTags }) {
+  try {
+    await ensurePush(env);
+    const tags = [...new Set(toTags.filter(t => t && t !== fromTag))]; if (!tags.length) return;
+    const subs = (await env.DB.prepare(`SELECT endpoint, prefs FROM push_subs WHERE tag IN (${tags.map(() => '?').join(',')})`).bind(...tags).all()).results;
+    const msgs = subs.filter(s => prefsOf(s).forum !== false).map(s => ({ endpoint: s.endpoint, title: `💬 ${fromName} replied`, body: `${title}: ${body}`.slice(0, 200), url: '/?thread=' + encodeURIComponent(thread) }));
+    await deliver(env, msgs);
+  } catch (e) { console.log('reply push failed', e && e.message); }
+}
+
+async function pushApi(request, env, url) {
+  if (!env.DB) return json({ error: 'Notifications aren’t set up yet.' }, 503);
+  await ensurePush(env);
+  const path = url.pathname.replace('/api/push/', '');
+  if (path === 'key') return json({ key: (await vapid(env)).pub });
+  if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+  let b; try { b = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
+  const endpoint = String(b.endpoint || b.sub?.endpoint || '');
+  let host = ''; try { const u = new URL(endpoint); if (u.protocol === 'https:') host = u.hostname; } catch (e) {}
+  if (!host || !PUSH_HOSTS.test(host) || endpoint.length > 600) return json({ error: 'That push service isn’t supported.' }, 400);
+
+  if (path === 'inbox') {
+    const { results } = await env.DB.prepare('SELECT id, title, body, url FROM push_inbox WHERE endpoint = ? ORDER BY id LIMIT 10').bind(endpoint).all();
+    if (results.length) await env.DB.prepare(`DELETE FROM push_inbox WHERE id IN (${results.map(() => '?').join(',')})`).bind(...results.map(r => r.id)).run();
+    return json({ messages: results });
+  }
+  const client = String(b.client || '');
+  if (!/^[a-z0-9]{20,64}$/i.test(client)) return json({ error: 'bad client id' }, 400);
+  const tag = (await sha('gl-user:' + client)).slice(0, 6);
+  const now = Date.now();
+
+  if (path === 'subscribe') {
+    const p = b.prefs || {};
+    const prefs = JSON.stringify({ alerts: p.alerts !== false, timers: p.timers !== false, forum: p.forum !== false });
+    await env.DB.prepare('INSERT OR REPLACE INTO push_subs (endpoint, tag, prefs, origin, t) VALUES (?, ?, ?, ?, ?)').bind(endpoint, tag, prefs, url.origin, now).run();
+    return json({ ok: true });
+  }
+  const sub = await env.DB.prepare('SELECT endpoint, tag, origin FROM push_subs WHERE endpoint = ?').bind(endpoint).first();
+  if (!sub) return json({ error: 'not subscribed', resubscribe: true }, 404);
+  if (sub.tag !== tag) return json({ error: 'not your subscription' }, 403);
+
+  if (path === 'unsubscribe') { await dropSub(env, endpoint); return json({ ok: true }); }
+  if (path === 'sync') {
+    const alerts = (Array.isArray(b.alerts) ? b.alerts : []).slice(0, 60).filter(a => Number.isInteger(a.item) && a.price > 0 && /^(above|below)$/.test(a.dir) && /^(high|low)$/.test(a.side));
+    const timers = (Array.isArray(b.timers) ? b.timers : []).slice(0, 60).filter(t => t.at > now && t.at < now + 30 * 864e5);
+    const stmts = [
+      env.DB.prepare('DELETE FROM push_alerts WHERE endpoint = ?').bind(endpoint),
+      env.DB.prepare('DELETE FROM push_timers WHERE endpoint = ?').bind(endpoint),
+      ...alerts.map(a => env.DB.prepare('INSERT OR REPLACE INTO push_alerts (endpoint, k, item, name, side, dir, price) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(endpoint, String(a.k).slice(0, 80), a.item, String(a.name || 'Item').slice(0, 60), a.side, a.dir, Math.round(a.price))),
+      ...timers.map(t => env.DB.prepare('INSERT OR REPLACE INTO push_timers (endpoint, k, label, loc, at) VALUES (?, ?, ?, ?, ?)')
+        .bind(endpoint, String(t.k).slice(0, 40), String(t.label || 'Timer').slice(0, 80), String(t.loc || '').slice(0, 60), Math.round(t.at)))
+    ];
+    if (b.prefs) stmts.push(env.DB.prepare('UPDATE push_subs SET prefs = ? WHERE endpoint = ?').bind(JSON.stringify({ alerts: b.prefs.alerts !== false, timers: b.prefs.timers !== false, forum: b.prefs.forum !== false }), endpoint));
+    await env.DB.batch(stmts);
+    return json({ ok: true, alerts: alerts.length, timers: timers.length });
+  }
+  if (path === 'test') {
+    const last = await env.DB.prepare('SELECT t FROM ratelimit WHERE k = ?').bind('pt:' + tag).first();
+    if (last && now - last.t < 15000) return json({ error: 'Give it a few seconds between tests.' }, 429);
+    await env.DB.prepare('INSERT OR REPLACE INTO ratelimit (k, t) VALUES (?, ?)').bind('pt:' + tag, now).run();
+    await deliver(env, [{ endpoint, title: '🔔 Grand Ledger', body: 'Notifications are working! You’ll hear from the goblin here.', url: '/' }]);
+    return json({ ok: true });
+  }
+  return json({ error: 'unknown' }, 404);
+}
+
+// Runs every few minutes (cron): farming timers that finished, and price alerts that hit.
+async function checkPush(env) {
+  if (!env.DB) return;
+  await ensurePush(env);
+  const now = Date.now(), msgs = [];
+  const subs = new Map((await env.DB.prepare('SELECT endpoint, prefs FROM push_subs').all()).results.map(s => [s.endpoint, prefsOf(s)]));
+
+  const due = (await env.DB.prepare('SELECT endpoint, k, label, loc, at FROM push_timers WHERE at <= ? LIMIT 100').bind(now + 30000).all()).results;
+  if (due.length) {
+    await env.DB.batch(due.map(t => env.DB.prepare('DELETE FROM push_timers WHERE endpoint = ? AND k = ?').bind(t.endpoint, t.k)));
+    for (const t of due) if (subs.get(t.endpoint)?.timers !== false) msgs.push({ endpoint: t.endpoint, title: `${t.label} is ready`, body: t.loc ? `At ${t.loc}` : 'Time to harvest!', url: '/?tab=timers' });
+  }
+
+  const alerts = (await env.DB.prepare('SELECT a.endpoint, a.k, a.item, a.name, a.side, a.dir, a.price FROM push_alerts a LEFT JOIN push_fired f ON f.endpoint = a.endpoint AND f.k = a.k WHERE f.k IS NULL LIMIT 300').all()).results
+    .filter(a => subs.get(a.endpoint)?.alerts !== false);
+  if (alerts.length) {
+    let prices = {};
+    try {
+      const items = [...new Set(alerts.map(a => a.item))];
+      const base = 'https://prices.runescape.wiki/api/v1/osrs/latest';
+      if (items.length <= 4) {
+        for (const id of items) { const r = await fetch(`${base}?id=${id}`, { headers: { 'User-Agent': UA } }); if (r.ok) Object.assign(prices, (await r.json()).data || {}); }
+      } else { const r = await fetch(base, { headers: { 'User-Agent': UA } }); if (r.ok) prices = (await r.json()).data || {}; }
+    } catch (e) { prices = {}; }
+    const fired = [];
+    for (const a of alerts) {
+      const p = prices[a.item]; if (!p) continue;
+      const cur = a.side === 'high' ? p.high : p.low; if (!cur) continue;
+      if ((a.dir === 'above' && cur >= a.price) || (a.dir === 'below' && cur <= a.price)) {
+        fired.push(env.DB.prepare('INSERT OR REPLACE INTO push_fired (endpoint, k, t) VALUES (?, ?, ?)').bind(a.endpoint, a.k, now));
+        msgs.push({ endpoint: a.endpoint, title: `🔔 Price alert: ${a.name}`, body: `${a.side === 'high' ? 'Sell' : 'Buy'} price is ${cur.toLocaleString('en-US')} gp`, url: '/?item=' + a.item });
+      }
+    }
+    if (fired.length) await env.DB.batch(fired);
+  }
+  await deliver(env, msgs.slice(0, 60));
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM push_inbox WHERE t < ?').bind(now - 3 * 864e5),
+    env.DB.prepare('DELETE FROM push_fired WHERE t < ?').bind(now - 14 * 864e5)
+  ]);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: { ...JSON_H, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
     if (url.pathname === '/api/players') return cached(request, 60, players, ctx);
     if (url.pathname === '/api/wiki') return cached(request, 3600, () => wiki(url), ctx);
-    if (url.pathname === '/api/forum') return forum(request, env, url);
+    if (url.pathname === '/api/forum') return forum(request, env, url, ctx);
+    if (url.pathname.startsWith('/api/push/')) return pushApi(request, env, url);
     if (url.pathname === '/api/config') return config(env);
     if (url.pathname === '/.well-known/assetlinks.json') return new Response(env.ASSETLINKS || '[]', { headers: { 'Content-Type': 'application/json' } });
     return env.ASSETS.fetch(request);
-  }
+  },
+  async scheduled(event, env, ctx) { ctx.waitUntil(checkPush(env)); }
 };

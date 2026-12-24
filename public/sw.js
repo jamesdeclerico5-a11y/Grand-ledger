@@ -1,6 +1,6 @@
 // Grand Ledger service worker — keeps the app opening (and never crashing) when offline.
 // Live data (prices, wiki, hiscores, /api/*) always goes straight to the network.
-const CACHE = 'gl-shell-v6';
+const CACHE = 'gl-shell-v7';
 const SHELL = ['/', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/privacy'];
 
 self.addEventListener('install', e => {
@@ -34,4 +34,35 @@ self.addEventListener('fetch', e => {
       return res;
     }))
   );
+});
+
+// Push: the push itself is empty; ask the server what to show.
+self.addEventListener('push', e => e.waitUntil(onPush()));
+async function onPush() {
+  const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  let msgs = [];
+  try {
+    const sub = await self.registration.pushManager.getSubscription();
+    if (sub) {
+      const r = await fetch('/api/push/inbox', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+      msgs = (await r.json()).messages || [];
+    }
+  } catch (e) {}
+  // App open on screen: it already shows its own alerts and timers, so just pass the messages along.
+  if (wins.some(w => w.visibilityState === 'visible')) { wins.forEach(w => w.postMessage({ push: msgs })); return; }
+  if (!msgs.length) msgs = [{ title: 'Grand Ledger', body: 'Something new for you. Tap to open.', url: '/' }];
+  for (const m of msgs.slice(0, 4)) {
+    await self.registration.showNotification(m.title || 'Grand Ledger', { body: m.body || '', icon: '/icon-192.png', tag: 'gl-' + (m.id || Date.now()), data: { url: m.url || '/' } });
+  }
+}
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin).href;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) {
+      if (new URL(w.url).origin === self.location.origin && 'focus' in w) { await w.focus(); w.postMessage({ open: url }); return; }
+    }
+    await self.clients.openWindow(url);
+  })());
 });

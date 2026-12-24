@@ -13,6 +13,8 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/.well-known/*"]
   },
+  // Every 2 minutes: send notifications for finished farming timers and price alerts.
+  "triggers": { "crons": ["*/2 * * * *"] },
   // The forum database. Cloudflare creates it automatically on the first deploy.
   "d1_databases": [ { "binding": "DB", "database_name": "grand-ledger-forum" } ],
   "vars": {
