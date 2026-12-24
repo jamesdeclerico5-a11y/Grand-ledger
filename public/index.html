@@ -147,6 +147,9 @@ body.inthread .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .sbar i{display:block;width:100%;background:var(--card2);border:1px solid var(--line);border-radius:4px 4px 2px 2px}
 .sbar i.today{background:var(--gold);border-color:var(--gold)}
 .sbar span{font-size:10px;color:var(--muted)}.sbar small{font-size:10px;color:var(--dim)}
+.spages{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}.spages th{font-size:11px;color:var(--dim);font-weight:600;text-align:left;padding:4px 6px}.spages th.num,.spages td.num{text-align:right;width:52px}
+.spages td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:middle}.spages tr.live td:first-child .spn{font-weight:600}
+.spbar{height:4px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}.spbar i{display:block;height:100%;background:var(--green);border-radius:3px}
 .sline{width:100%;height:90px;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:6px}
 .sh4{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin:14px 0 4px}
 .merow{border-color:rgba(79,199,126,.5)}
@@ -2615,14 +2618,44 @@ if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('messa
 // Anonymous "still here" signal: rides along with the once-a-minute price request, at most every 4 minutes.
 S.lastPing = 0;
 const isInstalledApp = () => { try{ return matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://'); }catch(e){ return false; } };
+// Which part of the app is on screen, as one of the PAGES names (plus item pages and Settings).
+function curPage(){
+  const sh=$('#sheet');
+  if(sh && sh.classList.contains('on') && !$('#statsBody')){ if(S.openId) return 'x-item'; if($('#pushBox')||$('#admTools')) return 'x-settings'; }
+  const v=document.querySelector('.view.on'); if(!v) return '';
+  const sub=v.querySelector('.sub-view.on'); return (sub||v).id;
+}
+const pingUrl = extra => `/api/ping?c=${encodeURIComponent(S.client)}&app=${isInstalledApp()?1:0}${extra||''}`;
 function pingHeaders(){
   if(!S.client || Date.now()-S.lastPing < 4*60e3) return {};
-  S.lastPing=Date.now(); return {'X-GL-Ping':S.client, 'X-GL-App':isInstalledApp()?'1':'0'};
+  S.lastPing=Date.now(); S.pageSent=Date.now(); S.lastPage=curPage();
+  return {'X-GL-Ping':S.client, 'X-GL-App':isInstalledApp()?'1':'0', 'X-GL-Page':S.lastPage};
 }
 function pingAlone(){ // used if the price request didn't go through our server
   if(!HOSTED || !S.client || Date.now()-S.lastPing < 4*60e3) return;
-  S.lastPing=Date.now(); fetch(`/api/ping?c=${encodeURIComponent(S.client)}&app=${isInstalledApp()?1:0}`,{cache:'no-store'}).catch(()=>{});
+  S.lastPing=Date.now(); S.pageSent=Date.now(); S.lastPage=curPage();
+  fetch(pingUrl('&p='+encodeURIComponent(S.lastPage)),{cache:'no-store'}).catch(()=>{});
 }
+// When someone moves to another part of the app, tell the server (at most once every 20 seconds,
+// and only once they've stayed on it for a couple of seconds, so flicking through tabs doesn't count).
+S.lastPage=''; S.pageSent=0; let pageT=null;
+function notePage(){
+  if(!HOSTED || !S.client || document.hidden || curPage()===S.lastPage) return;
+  clearTimeout(pageT);
+  pageT=setTimeout(()=>{
+    const p=curPage(); if(document.hidden || p===S.lastPage) return;
+    S.lastPage=p; S.pageSent=S.lastPing=Date.now();
+    fetch(pingUrl('&p='+encodeURIComponent(p)),{cache:'no-store'}).catch(()=>{});
+  }, Math.max(2000, 20000-(Date.now()-S.pageSent)));
+}
+document.addEventListener('click',()=>setTimeout(notePage,80),true);
+window.addEventListener('popstate',()=>setTimeout(notePage,80));
+// Put away (another app, screen off): stop counting this phone as online. Back again: count it straight away.
+document.addEventListener('visibilitychange',()=>{
+  if(!HOSTED || !S.client) return;
+  if(document.hidden){ clearTimeout(pageT); S.lastPage=''; S.lastPing=0; try{ navigator.sendBeacon(pingUrl('&bye=1')); }catch(e){} }
+  else { S.lastPage=curPage(); S.pageSent=S.lastPing=Date.now(); fetch(pingUrl('&p='+encodeURIComponent(S.lastPage)),{cache:'no-store'}).catch(()=>{}); }
+});
 function statBars(days){
   const list=[]; const now=new Date();
   for(let i=13;i>=0;i--){ const d=new Date(now.getTime()-i*864e5); const k=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -2636,6 +2669,17 @@ function statLine(samples){
   const pts=samples.map(s=>`${((s.t-t0)/((t1-t0)||1)*100).toFixed(2)},${(38-s.n/max*34).toFixed(2)}`).join(' ');
   return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" class="sline"><polyline points="0,40 ${pts} 100,40" style="fill:rgba(217,178,92,.15);stroke:none"/><polyline points="${pts}" fill="none" style="stroke:var(--gold)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
     <div class="prow"><span>24 hours ago</span><span>peak ${max}</span><span>now</span></div>`;
+}
+const PAGE_NAME = Object.fromEntries([...PAGES, ['x-item','Item price page'], ['x-settings','Settings']]);
+function statPages(s){
+  const rows=(s.pages||[]).filter(r=>PAGE_NAME[r.page]), known=rows.reduce((a,r)=>a+r.now,0), other=Math.max(0,(s.activeNow||0)-known);
+  if(!rows.length && !other) return '<p class="note" style="margin:0">Fills in as people use the app.</p>';
+  const max=Math.max(1,...rows.map(r=>r.now));
+  return `<table class="spages"><thead><tr><th>Part of the app</th><th class="num">Now</th><th class="num">Today</th><th class="num">7 days</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr${r.now?' class="live"':''}><td><div class="spn">${esc(PAGE_NAME[r.page])}</div>${r.now?`<div class="spbar"><i style="width:${r.now/max*100}%"></i></div>`:''}</td>
+      <td class="num">${r.now?`<b style="color:var(--green)">${r.now}</b>`:'<span style="color:var(--dim)">0</span>'}</td><td class="num">${r.today}</td><td class="num">${r.week}</td></tr>`).join('')}
+    ${other?`<tr><td><div class="spn" style="color:var(--dim)">Not known yet</div></td><td class="num">${other}</td><td></td><td></td></tr>`:''}
+  </tbody></table><p class="note" style="margin-top:6px">“Now” is what each online phone has open. “Today” and “7 days” count different people who opened that part.</p>`;
 }
 async function openStats(){
   S.openId=null;
@@ -2655,8 +2699,9 @@ async function loadStats(){
       </div>
       <h4 class="sh4">People per day <span style="color:var(--dim);text-transform:none;letter-spacing:0">(last 14 days)</span></h4>${statBars(s.days||[])}
       <h4 class="sh4">Online over the last 24 hours</h4>${statLine(s.samples||[])}
+      <h4 class="sh4">What people are using</h4>${statPages(s)}
       <h4 class="sh4">Forum</h4><p style="margin:0">${(s.posts||0).toLocaleString()} posts and replies · ${s.postsToday||0} today</p>
-      <p class="note">Counts are anonymous: each phone sends a random ID every few minutes while the app is open on screen. No names or IP addresses are kept. Days use New York time.</p>`;
+      <p class="note">Counts are anonymous: each phone sends a random ID and which part of the app is open, every few minutes and when it changes, while the app is on screen. No names, IP addresses or anything people type. Days use New York time.</p>`;
     $('#statsAt').textContent='Updated '+new Date(s.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · refreshes every 30s';
   }catch(e){ el.innerHTML=`<div class="empty">${esc(e.message)}</div>`; }
 }
