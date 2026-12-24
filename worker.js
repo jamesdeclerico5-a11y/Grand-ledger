@@ -66,7 +66,7 @@ const PRICE_API = 'https://prices.runescape.wiki/api';
 const PRICE_TTL = { latest: 60, '5m': 60, '1h': 300, '24h': 600, mapping: 21600, timeseries: 300 };
 async function prices(request, env, url, ctx) {
   const ping = request.headers.get('X-GL-Ping');
-  if (ping) ctx.waitUntil(recordPing(env, ping, request.headers.get('X-GL-App') === '1', request.headers.get('X-GL-Page') || ''));
+  if (ping) ctx.waitUntil(recordPing(env, ping, request.headers.get('X-GL-App') === '1', request.headers.get('X-GL-Page') || '', false, request.headers.get('X-GL-Detail') || ''));
   const rest = url.pathname.slice('/api/prices/'.length);
   const get = async p => { const r = await fetch(`${PRICE_API}/v2/osrs/${p}`, { headers: { 'User-Agent': UA } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); };
   if (rest === 'bundle') {
@@ -184,7 +184,7 @@ async function forum(request, env, url, ctx) {
   if (b.action === 'check') return json({ ok: true, admin: isAdmin, tag });
 
   // Admin-only tools: hide pages, see and lift bans.
-  if (b.action === 'stats') { if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403); return json(await siteStats(env)); }
+  if (b.action === 'stats') { if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403); return json(await siteStats(env, client)); }
   if (b.action === 'pages' || b.action === 'bans' || b.action === 'unban') {
     if (!isAdmin) return json({ error: 'Only the admin can do that.' }, 403);
     if (b.action === 'pages') {
@@ -487,13 +487,17 @@ const STATS_SCHEMA = [
 ];
 // Which part of the app a phone has open (same names as the admin's hide-a-page list, plus two extras).
 const STAT_PAGES = [...PAGE_KEYS, 'x-item', 'x-settings'];
+// What exactly is open there: an item or forum thread (by number), or a quest, boss, skill, money method,
+// farming run, Slayer task/master or training skill (by name). Never anything typed, never RuneScape names.
+const DETAIL_RX = /^(?:item:\d{1,9}|thread:[a-z0-9]{4,32}|(?:quest|boss|skill|method|run|task|master|train):[^\u0000-\u001f<>]{1,60})$/u;
 const ACTIVE_MS = 6 * 60e3;   // "active now" = said hello in the last 6 minutes
 let statsReady = false;
 async function ensureStats(env) {
   await ensureSchema(env);
   if (!statsReady) {
     await env.DB.batch(STATS_SCHEMA.map(q => env.DB.prepare(q)));
-    try { await env.DB.prepare("ALTER TABLE users ADD COLUMN page TEXT NOT NULL DEFAULT ''").run(); } catch (e) { /* already there */ }
+    for (const c of ["page TEXT NOT NULL DEFAULT ''", "detail TEXT NOT NULL DEFAULT ''", 'page_at INTEGER NOT NULL DEFAULT 0', 'sess INTEGER NOT NULL DEFAULT 0'])
+      try { await env.DB.prepare('ALTER TABLE users ADD COLUMN ' + c).run(); } catch (e) { /* already there */ }
     statsReady = true;
   }
 }
@@ -505,23 +509,32 @@ function nyMidnight(t) {
   return t - (((+p.hour * 60) + +p.minute) * 60 + +p.second) * 1000 - (t % 1000);
 }
 // page: what's open on screen (or ''); bye: the app was just put away, so stop counting it as online.
-async function recordPing(env, raw, app, page, bye) {
+async function recordPing(env, raw, app, page, bye, detail) {
   try {
     if (!env.DB || !/^[a-z0-9]{20,64}$/i.test(raw || '')) return;
     await ensureStats(env);
     const id = (await sha('gl-stat:' + raw)).slice(0, 16), now = Date.now();
     if (bye) { await env.DB.prepare('UPDATE users SET last = MIN(last, ?) WHERE id = ?').bind(now - ACTIVE_MS - 1000, id).run(); return; }
     const pg = STAT_PAGES.includes(page) ? page : '';
+    let dt = ''; try { dt = decodeURIComponent(detail || ''); } catch (e) { }
+    dt = pg && DETAIL_RX.test(dt) ? dt : '';
+    // (in SQLite every users.x below is the value from before this update)
     const ops = [
-      env.DB.prepare(`INSERT INTO users (id, first, last, app, page) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET last = excluded.last,
-        app = MAX(users.app, excluded.app), page = CASE WHEN excluded.page <> '' THEN excluded.page ELSE users.page END`).bind(id, now, now, app ? 1 : 0, pg),
+      env.DB.prepare(`INSERT INTO users (id, first, last, app, page, detail, page_at, sess) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?2, ?2)
+        ON CONFLICT(id) DO UPDATE SET
+          sess = CASE WHEN users.last < ?6 OR users.sess = 0 THEN excluded.last ELSE users.sess END,
+          page_at = CASE WHEN excluded.page <> '' AND (excluded.page <> users.page OR excluded.detail <> users.detail OR users.last < ?6 OR users.page_at = 0)
+            THEN excluded.last ELSE users.page_at END,
+          detail = CASE WHEN excluded.page <> '' THEN excluded.detail ELSE users.detail END,
+          page = CASE WHEN excluded.page <> '' THEN excluded.page ELSE users.page END,
+          last = excluded.last, app = MAX(users.app, excluded.app)`).bind(id, now, app ? 1 : 0, pg, dt, now - ACTIVE_MS),
       env.DB.prepare('INSERT OR IGNORE INTO daily (day, id) VALUES (?, ?)').bind(nyDay(now), id)
     ];
     if (pg) ops.push(env.DB.prepare('INSERT OR IGNORE INTO page_daily (day, page, id) VALUES (?, ?, ?)').bind(nyDay(now), pg, id));
     await env.DB.batch(ops);
   } catch (e) { console.log('ping failed', e && e.message); }
 }
-async function siteStats(env) {
+async function siteStats(env, meRaw) {
   await ensureStats(env); await ensurePush(env);
   const now = Date.now(), mid = nyMidnight(now), day = n => nyDay(now - n * 864e5);
   const q = (sql, ...b) => env.DB.prepare(sql).bind(...b);
@@ -539,8 +552,18 @@ async function siteStats(env) {
     q('SELECT COUNT(*) AS n FROM push_subs'),
     q("SELECT page, COUNT(*) AS n FROM users WHERE last > ? AND page <> '' GROUP BY page", now - ACTIVE_MS),
     q('SELECT page, COUNT(*) AS n FROM page_daily WHERE day = ? GROUP BY page', day(0)),
-    q('SELECT page, COUNT(DISTINCT id) AS n FROM page_daily WHERE day >= ? GROUP BY page', day(6))
+    q('SELECT page, COUNT(DISTINCT id) AS n FROM page_daily WHERE day >= ? GROUP BY page', day(6)),
+    q('SELECT id, page, detail, page_at, sess, app, first FROM users WHERE last > ? ORDER BY page_at DESC LIMIT 60', now - ACTIVE_MS)
   ]);
+  // everyone online right now and exactly what they have open (no IDs leave the server)
+  const meId = /^[a-z0-9]{20,64}$/i.test(meRaw || '') ? (await sha('gl-stat:' + meRaw)).slice(0, 16) : '';
+  const live = r[14].results.map(u => ({ page: u.page, detail: u.detail, pageAt: u.page_at || now, sess: u.sess || u.page_at || now, app: u.app, isNew: u.first >= mid, me: u.id === meId }));
+  const tids = [...new Set(live.map(u => (/^thread:([a-z0-9]+)$/.exec(u.detail) || [])[1]).filter(Boolean))].slice(0, 60);
+  const threads = {};
+  if (tids.length) {
+    const t = await env.DB.prepare(`SELECT id, title FROM posts WHERE thread IS NULL AND hidden = 0 AND id IN (${tids.map(() => '?').join(',')})`).bind(...tids).all();
+    for (const x of t.results) threads[x.id] = x.title;
+  }
   // one row per part of the app: people on it now, different people today, different people this week
   const pages = {};
   for (const [i, k] of [[11, 'now'], [12, 'today'], [13, 'week']])
@@ -552,7 +575,8 @@ async function siteStats(env) {
     allTime: one(4).n, installed: one(4).a, newToday: one(5).n,
     days: r[6].results, samples, peakToday: Math.max(one(0).n, ...samples.filter(s => s.t >= mid).map(s => s.n)),
     posts: one(8).n, postsToday: one(9).n, pushSubs: one(10).n,
-    pages: Object.values(pages).sort((a, b) => b.now - a.now || b.today - a.today || b.week - a.week)
+    pages: Object.values(pages).sort((a, b) => b.now - a.now || b.today - a.today || b.week - a.week),
+    live, threads
   };
 }
 // Every cron run: remember how many people are on right now (for the 24-hour chart), tidy old rows.
@@ -575,7 +599,7 @@ export default {
     if (url.pathname === '/api/players') return cached(request, 60, players, ctx);
     if (url.pathname === '/api/wiki') return cached(request, 3600, () => wiki(url), ctx);
     if (url.pathname.startsWith('/api/prices/')) return prices(request, env, url, ctx);
-    if (url.pathname === '/api/ping') { const sp = url.searchParams; ctx.waitUntil(recordPing(env, sp.get('c'), sp.get('app') === '1', sp.get('p') || '', sp.get('bye') === '1')); return new Response(null, { status: 204, headers: JSON_H }); }
+    if (url.pathname === '/api/ping') { const sp = url.searchParams; ctx.waitUntil(recordPing(env, sp.get('c'), sp.get('app') === '1', sp.get('p') || '', sp.get('bye') === '1', encodeURIComponent(sp.get('d') || ''))); return new Response(null, { status: 204, headers: JSON_H }); }
     if (url.pathname === '/api/forum') return forum(request, env, url, ctx);
     if (url.pathname.startsWith('/api/push/')) return pushApi(request, env, url);
     if (url.pathname === '/api/config') return config(env);

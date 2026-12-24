@@ -2625,28 +2625,53 @@ function curPage(){
   const v=document.querySelector('.view.on'); if(!v) return '';
   const sub=v.querySelector('.sub-view.on'); return (sub||v).id;
 }
+// …and exactly what's open there: the item, quest, boss, skill, money method, farming run, Slayer task
+// or master, training skill or forum thread. Never anything typed and never RuneScape names.
+S.view=null; S.pendingView=null;
+{ const wrap=(fn,make)=>{ const f=window[fn]; if(typeof f!=='function') return;
+    window[fn]=function(...a){ try{ S.pendingView=make(...a)||null; }catch(e){ S.pendingView=null; } return f.apply(this,a); }; };
+  wrap('openQuest', n=>'quest:'+n);
+  wrap('openBoss', k=>'boss:'+bossName(k));
+  wrap('openSkill', k=>'skill:'+skillName(k));
+  wrap('openMethod', i=>MM[i]&&'method:'+MM[i].name);
+  wrap('openRun', k=>RUN_TYPES[k]&&'run:'+RUN_TYPES[k].name);
+  wrap('openSlayerTask', i=>S.slTasks&&S.slTasks[i]&&'task:'+S.slTasks[i].name);
+  const os=window.openSheet; window.openSheet=function(...a){ S.view=S.pendingView; S.pendingView=null; return os.apply(this,a); };
+  const cs=window.closeSheet; window.closeSheet=function(...a){ S.view=null; return cs.apply(this,a); };
+}
+function curDetail(page){
+  let d='';
+  if(page==='x-item') d=S.openId?'item:'+S.openId:'';
+  else if($('#sheet').classList.contains('on') && S.view && !$('#statsBody')) d=S.view;
+  else if(page==='v-forum' && S.fthread) d='thread:'+S.fthread;
+  else if(page==='p-slayer' && S.slMaster) d='master:'+(SL_MASTERS.find(x=>x[0]===S.slMaster)||[0,S.slMaster])[1];
+  else if(page==='p-train' && S.trainSkill) d='train:'+skillName(S.trainSkill);
+  return String(d).replace(/[\u0000-\u001f<>]/g,'').slice(0,66);
+}
+const curKey = () => { const p=curPage(); return [p, curDetail(p)]; };
 const pingUrl = extra => `/api/ping?c=${encodeURIComponent(S.client)}&app=${isInstalledApp()?1:0}${extra||''}`;
+const viewQuery = ([p,d]) => '&p='+encodeURIComponent(p)+(d?'&d='+encodeURIComponent(d):'');
 function pingHeaders(){
   if(!S.client || Date.now()-S.lastPing < 4*60e3) return {};
-  S.lastPing=Date.now(); S.pageSent=Date.now(); S.lastPage=curPage();
-  return {'X-GL-Ping':S.client, 'X-GL-App':isInstalledApp()?'1':'0', 'X-GL-Page':S.lastPage};
+  const k=curKey(); S.lastPing=S.pageSent=Date.now(); S.lastPage=k.join('|');
+  return {'X-GL-Ping':S.client, 'X-GL-App':isInstalledApp()?'1':'0', 'X-GL-Page':k[0], 'X-GL-Detail':encodeURIComponent(k[1])};
 }
 function pingAlone(){ // used if the price request didn't go through our server
   if(!HOSTED || !S.client || Date.now()-S.lastPing < 4*60e3) return;
-  S.lastPing=Date.now(); S.pageSent=Date.now(); S.lastPage=curPage();
-  fetch(pingUrl('&p='+encodeURIComponent(S.lastPage)),{cache:'no-store'}).catch(()=>{});
+  const k=curKey(); S.lastPing=S.pageSent=Date.now(); S.lastPage=k.join('|');
+  fetch(pingUrl(viewQuery(k)),{cache:'no-store'}).catch(()=>{});
 }
-// When someone moves to another part of the app, tell the server (at most once every 20 seconds,
-// and only once they've stayed on it for a couple of seconds, so flicking through tabs doesn't count).
+// When someone moves to something else, tell the server (at most once every 12 seconds, and only once
+// they've stayed on it for a moment, so flicking through tabs doesn't count).
 S.lastPage=''; S.pageSent=0; let pageT=null;
 function notePage(){
-  if(!HOSTED || !S.client || document.hidden || curPage()===S.lastPage) return;
+  if(!HOSTED || !S.client || document.hidden || curKey().join('|')===S.lastPage) return;
   clearTimeout(pageT);
   pageT=setTimeout(()=>{
-    const p=curPage(); if(document.hidden || p===S.lastPage) return;
-    S.lastPage=p; S.pageSent=S.lastPing=Date.now();
-    fetch(pingUrl('&p='+encodeURIComponent(p)),{cache:'no-store'}).catch(()=>{});
-  }, Math.max(2000, 20000-(Date.now()-S.pageSent)));
+    const k=curKey(); if(document.hidden || k.join('|')===S.lastPage) return;
+    S.lastPage=k.join('|'); S.pageSent=S.lastPing=Date.now();
+    fetch(pingUrl(viewQuery(k)),{cache:'no-store'}).catch(()=>{});
+  }, Math.max(1500, 12000-(Date.now()-S.pageSent)));
 }
 document.addEventListener('click',()=>setTimeout(notePage,80),true);
 window.addEventListener('popstate',()=>setTimeout(notePage,80));
@@ -2654,7 +2679,7 @@ window.addEventListener('popstate',()=>setTimeout(notePage,80));
 document.addEventListener('visibilitychange',()=>{
   if(!HOSTED || !S.client) return;
   if(document.hidden){ clearTimeout(pageT); S.lastPage=''; S.lastPing=0; try{ navigator.sendBeacon(pingUrl('&bye=1')); }catch(e){} }
-  else { S.lastPage=curPage(); S.pageSent=S.lastPing=Date.now(); fetch(pingUrl('&p='+encodeURIComponent(S.lastPage)),{cache:'no-store'}).catch(()=>{}); }
+  else { const k=curKey(); S.lastPage=k.join('|'); S.pageSent=S.lastPing=Date.now(); fetch(pingUrl(viewQuery(k)),{cache:'no-store'}).catch(()=>{}); }
 });
 function statBars(days){
   const list=[]; const now=new Date();
@@ -2681,14 +2706,40 @@ function statPages(s){
     ${other?`<tr><td><div class="spn" style="color:var(--dim)">Not known yet</div></td><td class="num">${other}</td><td></td><td></td></tr>`:''}
   </tbody></table><p class="note" style="margin-top:6px">“Now” is what each online phone has open. “Today” and “7 days” count different people who opened that part.</p>`;
 }
+const VIEW_KIND = {quest:['📜','Quest guide'], boss:['💀','Boss page'], skill:['📈','Skill goals'], method:['💰','Money making'], run:['🌱','Farming run'],
+  task:['🗡️','Slayer task'], master:['🗡️','Slayer odds'], train:['🏋️','Training guide']};
+const PAGE_ICON = {v:'🏠', m:'📈', p:'🧙', s:'⭐', x:'⚙️'};
+function shortAgo(ms){ const sec=Math.max(0,Math.round(ms/1000)); if(sec<60) return sec<10?'just now':sec+'s'; const m=Math.floor(sec/60); return m<60?m+'m':`${Math.floor(m/60)}h ${m%60}m`; }
+function describeView(u, s){
+  const [kind, ...rest]=String(u.detail||'').split(':'), val=rest.join(':'), page=PAGE_NAME[u.page]||'Just opened the app';
+  if(kind==='item'){ const it=S.map[+val]; return {icon:it?icHTML(it):'<div class="ic">🪙</div>', title:it?esc(it.name):'Item #'+esc(val), sub:'Item price page'}; }
+  if(kind==='thread'){ const t=(s.threads||{})[val]; return {icon:'<div class="ic">💬</div>', title:t?'“'+esc(t)+'”':'A forum thread', sub:'Forum thread'}; }
+  if(VIEW_KIND[kind]){ const [ic,what]=VIEW_KIND[kind]; return {icon:`<div class="ic">${ic}</div>`, title:esc(val), sub:what}; }
+  const icon = u.page==='v-timers'?'⏱️':u.page==='v-forum'?'💬':u.page==='x-settings'?'⚙️':(PAGE_ICON[(u.page||'')[0]]||'👀');
+  return {icon:`<div class="ic">${icon}</div>`, title:esc(page), sub:''};
+}
+function statLive(s){
+  const L=s.live||[];
+  if(!L.length) return '<p class="note" style="margin:0">Nobody’s on right now.</p>';
+  return `<div class="list slive">${L.map(u=>{ const v=describeView(u,s);
+    return `<div class="row">${v.icon}<div class="mid"><div class="nm">${v.title}${u.me?' <span class="tag">You</span>':''}${u.isNew?' <span class="tag" style="color:var(--green)">New</span>':''}</div>
+      <div class="sub">${v.sub?v.sub+' · ':''}${u.app?'📱 App':'🌐 Browser'}</div></div>
+      <div class="rt num"><div class="sm" style="color:var(--text)">${shortAgo(s.at-u.pageAt)}</div><div class="sm">on ${shortAgo(s.at-u.sess)}</div></div></div>`; }).join('')}</div>
+    <p class="note" style="margin-top:6px">Right side: how long they’ve been on that, and how long they’ve been online. Updates when they move to something else (within about 15 seconds).</p>`;
+}
 async function openStats(){
   S.openId=null;
-  openSheet(`<div class="shead"><div class="ic">📊</div><div><h3>Site stats</h3><div class="examine" id="statsAt">Loading…</div></div></div><div id="statsBody">${loaderHTML('Counting players…')}</div>
-    <div class="btns"><button class="btn" id="statsRefresh">↻ Refresh</button><button class="btn" id="closeSheet">Close</button></div>`);
+  openSheet(`<div class="shead"><div class="ic">📊</div><div style="flex:1;min-width:0"><h3>Site stats</h3><div class="examine" id="statsAt">Loading…</div></div>
+      <button class="chip" id="statsRefresh" style="flex:none">↻ Refresh</button></div><div id="statsBody">${loaderHTML('Counting players…')}</div>
+    <div class="btns"><button class="btn" id="statsRefresh2">↻ Refresh</button><button class="btn" id="closeSheet">Close</button></div>`);
   loadStats();
 }
-async function loadStats(){
-  const el=$('#statsBody'); if(!el) return;
+let statsBusy=false;
+async function loadStats(manual){
+  const el=$('#statsBody'); if(!el || statsBusy) return;
+  statsBusy=true;
+  const btns=[$('#statsRefresh'),$('#statsRefresh2')].filter(Boolean);
+  if(manual){ btns.forEach(b=>{ b.disabled=true; b.textContent='Refreshing…'; }); el.style.opacity=.55; }
   try{
     const s=await forumCall('',{action:'stats'}); if(!$('#statsBody')) return;
     const tile=(lbl,val,sub,hi)=>`<div class="tile"${hi?' style="border-left:3px solid var(--green)"':''}><div class="lbl">${lbl}</div><div class="val num">${(val||0).toLocaleString()}</div><div class="chg" style="color:var(--dim)">${sub}</div></div>`;
@@ -2697,15 +2748,21 @@ async function loadStats(){
         ${tile('Last 7 days',s.week,'different people')}${tile('Last 30 days',s.month,'different people')}
         ${tile('All time',s.allTime,`${s.installed} use the installed app`)}${tile('Notifications on',s.pushSubs,'phones')}
       </div>
+      <h4 class="sh4">Online now: what each person is looking at</h4>${statLive(s)}
       <h4 class="sh4">People per day <span style="color:var(--dim);text-transform:none;letter-spacing:0">(last 14 days)</span></h4>${statBars(s.days||[])}
       <h4 class="sh4">Online over the last 24 hours</h4>${statLine(s.samples||[])}
       <h4 class="sh4">What people are using</h4>${statPages(s)}
       <h4 class="sh4">Forum</h4><p style="margin:0">${(s.posts||0).toLocaleString()} posts and replies · ${s.postsToday||0} today</p>
-      <p class="note">Counts are anonymous: each phone sends a random ID and which part of the app is open, every few minutes and when it changes, while the app is on screen. No names, IP addresses or anything people type. Days use New York time.</p>`;
-    $('#statsAt').textContent='Updated '+new Date(s.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · refreshes every 30s';
-  }catch(e){ el.innerHTML=`<div class="empty">${esc(e.message)}</div>`; }
+      <p class="note">Everyone is anonymous: each phone sends a random ID and what it has open (the page, plus the item, quest, boss, task or thread), every few minutes and when it changes, while the app is on screen. No names, RuneScape names, IP addresses or anything people type. Days use New York time.</p>`;
+    $('#statsAt').textContent='Updated '+new Date(s.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'})+' · refreshes every 15s';
+    if(manual) toast('Stats updated');
+  }catch(e){ el.innerHTML=`<div class="empty">${esc(e.message)}</div>`; if(manual) toast(e.message); }
+  finally{
+    statsBusy=false; el.style.opacity='';
+    btns.forEach(b=>{ b.disabled=false; b.textContent='↻ Refresh'; });
+  }
 }
-setInterval(()=>{ if(!document.hidden && $('#statsBody') && $('#sheet').classList.contains('on')) loadStats(); }, 30000);
+setInterval(()=>{ if(!document.hidden && $('#statsBody') && $('#sheet').classList.contains('on')) loadStats(); }, 15000);
 
 /* ================= THEME + BACKUP ================= */
 S.theme=load('gl_theme','dark');
@@ -2852,7 +2909,7 @@ document.addEventListener('click', e=>{
   }
   const t=T.closest('button'); if(!t) return;
   if(t.id==='closeSheet'){ closeSheet(); return; }
-  if(t.id==='statsRefresh'){ loadStats(); return; }
+  if(t.id==='statsRefresh'||t.id==='statsRefresh2'){ loadStats(true); return; }
   if(t.dataset.sltask!=null){ openSlayerTask(+t.dataset.sltask); return; }
   if(t.dataset.friend){ openFriend(t.dataset.friend); return; }
   if(slayerClick(t) || friendsClick(t)) return;

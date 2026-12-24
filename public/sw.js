@@ -1,6 +1,6 @@
 // Grand Ledger service worker — keeps the app opening (and never crashing) when offline.
 // Live data (prices, wiki, hiscores, /api/*) always goes straight to the network.
-const CACHE = 'gl-shell-v8';
+const CACHE = 'gl-shell-v9';
 const SHELL = ['/', '/manifest.json', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/privacy'];
 
 self.addEventListener('install', e => {
