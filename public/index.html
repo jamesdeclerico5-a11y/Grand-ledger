@@ -2086,7 +2086,10 @@ function trainTips(k,fc){
     if(!a||a.why||!(a.dps>0)) return null; const saved=bs.ttk-b.fight.hp/a.dps; return saved>=0.5?{sk,to,saved}:null; })
     .filter(Boolean).sort((x,y)=>y.saved-x.saved);
 }
+// Each kill needs an item (key, totem, casket or seed), so loot per hour means nothing for these.
+const ONE_PER={obor:'a giant key',bryophyta:'a mossy key',skotizo:'a dark totem',mimic:'a mimic casket',hespori:'a Hespori seed'};
 function gpHr(k,fc){
+  if(ONE_PER[k]) return null;
   const ev=S.bossEV[k]&&S.bossEV[k].v, bs=fc&&fc.best;
   if(!ev||!bs||!bs.ttk||bs.v==='none'||bs.v==='hard') return null;
   const per=bs.ttk+20+150/Math.max(1,Math.min(bs.trips||1,15)), kph=3600/per;
@@ -2102,7 +2105,7 @@ let pricing=null;
 async function priceAllBosses(){
   if(pricing) return;
   if(!Object.keys(S.latest).length){ toast('Prices are still loading. Try again in a moment.'); return; }
-  const todo=bestPicks().filter(x=>!S.bossEV[x.k]||Date.now()-S.bossEV[x.k].t>3*864e5).map(x=>x.k).slice(0,30);
+  const todo=bestPicks().filter(x=>!ONE_PER[x.k]).filter(x=>!S.bossEV[x.k]||Date.now()-S.bossEV[x.k].t>3*864e5).map(x=>x.k).slice(0,30);
   if(!todo.length){ toast('Loot is already priced'); return; }
   pricing={done:0,total:todo.length}; renderBosses();
   for(const k of todo){ try{ await priceBoss(k); }catch(e){} pricing.done++; renderBosses(); await new Promise(r=>setTimeout(r,500)); }
@@ -2148,9 +2151,9 @@ const BF_FILTERS=[['all','All'],['ok','Can fight'],['money','Most gp/hr'],['f2p'
 function picksHTML(){
   if(!S.player||!anyGear()||!GEAR) return '';
   const p=bestPicks(); if(!p.length) return `<div class="pcard gcard picks"><b>Best for you right now</b><p class="note" style="margin-top:6px">Nothing comes up as easy yet. Try a stronger setup in Your gear, or train up a bit.</p></div>`;
-  const need=p.filter(x=>!S.bossEV[x.k]).length;
+  const need=p.filter(x=>!S.bossEV[x.k]&&!ONE_PER[x.k]).length;
   return `<div class="pcard gcard picks"><div class="pk-h"><b>Best for you right now</b><span>${p.some(x=>x.g)?'by loot per hour':'easiest first'}</span></div>
-    ${p.slice(0,3).map((x,i)=>{ const v=VERDICT[x.fc.best.v]; return `<div class="pk" data-boss="${x.k}" role="button"><i>${i+1}</i><div class="mid"><div class="nm">${esc(bossName(x.k))}</div><div class="sub"><b class="v-${v[1]}">${v[0]}</b> · ${GSET_NAME[x.fc.best.set]} ${fmtTime(x.fc.best.ttk)} a kill</div></div><div class="rt num">${x.g?`<div class="big">${gp(x.g.gp)}</div><div class="sm">per hour</div>`:`<div class="sm">loot not<br>priced yet</div>`}</div></div>`; }).join('')}
+    ${p.slice(0,3).map((x,i)=>{ const v=VERDICT[x.fc.best.v]; return `<div class="pk" data-boss="${x.k}" role="button"><i>${i+1}</i><div class="mid"><div class="nm">${esc(bossName(x.k))}</div><div class="sub"><b class="v-${v[1]}">${v[0]}</b> · ${GSET_NAME[x.fc.best.set]} ${fmtTime(x.fc.best.ttk)} a kill</div></div><div class="rt num">${x.g?`<div class="big">${gp(x.g.gp)}</div><div class="sm">per hour</div>`:ONE_PER[x.k]?`<div class="sm">one kill<br>per ${ONE_PER[x.k].split(' ').pop()}</div>`:`<div class="sm">loot not<br>priced yet</div>`}</div></div>`; }).join('')}
     ${pricing?`<p class="note" style="margin-top:8px">Pricing loot… ${pricing.done}/${pricing.total}</p>`:need?`<button class="btn" id="priceAll" style="width:100%;margin-top:10px">Price the loot for ${need} boss${need>1?'es':''} you can take</button>`:''}</div>`;
 }
 function renderBossChips(){ const c=$('#bfChips'); if(c) c.innerHTML=BF_FILTERS.map(([v,l])=>`<button class="chip ${S.bf===v?'on':''}" data-bf="${v}">${l}</button>`).join(''); }
@@ -2187,7 +2190,8 @@ function bossFitHTML(k){
           <p class="fs-n">${s.pname?`Pray ${esc(s.pname)}`:'No protection prayer helps'}${s.pray?` with ${esc(s.pray)}`:''}. Its biggest normal hit is ${s.big}.</p></div>`;
       }).join('');
       const g=gpHr(k,fc), ups=upgradesFor(k), tips=trainTips(k,fc), task=slayerTaskFor(k);
-      if(bs.v!=='none') fight=`<div class="fs-g num money">${g?`<div><span>Kills an hour</span><b>~${Math.round(g.kph)}</b></div><div><span>Loot an hour</span><b class="v-gold">${gp(g.gp)}</b></div><div><span>Loot a kill</span><b>${gp(g.ev)}</b></div>`:`<div style="grid-column:1/-1"><span>Loot an hour</span><b style="font-size:13px;font-weight:500;color:var(--muted)">Shows once the loot below is priced</b></div>`}</div>`+fight;
+      if(bs.v!=='none' && ONE_PER[k]) fight=`<p class="note" style="margin-top:12px">Every kill needs ${ONE_PER[k]}, so there’s no loot-per-hour number for this one.</p>`+fight;
+      else if(bs.v!=='none') fight=`<div class="fs-g num money">${g?`<div><span>Kills an hour</span><b>~${Math.round(g.kph)}</b></div><div><span>Loot an hour</span><b class="v-gold">${gp(g.gp)}</b></div><div><span>Loot a kill</span><b>${gp(g.ev)}</b></div>`:`<div style="grid-column:1/-1"><span>Loot an hour</span><b style="font-size:13px;font-weight:500;color:var(--muted)">Shows once the loot below is priced</b></div>`}</div>`+fight;
       if(task) fight+=`<p class="note">You’re on a ${esc(task)} task, so your Slayer helmet counts here.</p>`;
       if(ups && ups.list.length){
         fight+=`<h2 class="sec" style="margin-top:16px">Best upgrades <span>only items you can wear · live GE prices</span></h2><div class="ups">${ups.list.map(u=>`<div class="upg">
