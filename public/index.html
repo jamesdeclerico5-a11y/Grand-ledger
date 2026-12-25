@@ -305,6 +305,63 @@ body.appclosed{overflow:hidden}
 .annsecs{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .annsecs input{width:76px;flex:none;padding:8px 10px}
 .annsecs span{font-size:13px;color:var(--muted)}
+
+.gcard .gc-sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gc-sum div{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.gc-sum b{font-size:20px;display:block}
+.gc-sum span{font-size:12px;color:var(--muted)}
+.gsets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gset{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px;text-align:left;min-width:0}
+.gset:active{background:var(--card2)}
+.gset span{display:block;font-size:11px;color:var(--muted)}
+.gset b{display:block;font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-g{color:var(--green)}.v-gold{color:var(--gold2)}.v-warn{color:#e59a4a}.v-bad{color:var(--red)}
+.brow.st-locked .nm,.brow.st-quest .nm{color:var(--muted)}
+.vbox{border-radius:12px;padding:11px 13px;margin-top:12px;border:1px solid var(--line);background:var(--card)}
+.vbox b{display:block;font-size:17px}
+.vbox span{display:block;font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4}
+.vbox.g{border-color:rgba(79,199,126,.5)}.vbox.g b{color:var(--green)}
+.vbox.gold{border-color:rgba(217,178,92,.55)}.vbox.gold b{color:var(--gold2)}
+.vbox.warn{border-color:rgba(229,154,74,.55)}.vbox.warn b{color:#e59a4a}
+.vbox.bad{border-color:rgba(226,98,88,.55)}.vbox.bad b{color:var(--red)}
+.rqs{display:flex;flex-direction:column;gap:7px}
+.rq{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.35}
+.rq i{font-style:normal;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;background:var(--bg2);color:var(--muted)}
+.rq-ok i{background:rgba(79,199,126,.15);color:var(--green)}
+.rq-no i{background:rgba(226,98,88,.15);color:var(--red)}
+.rq-q i,.rq-unk i{background:rgba(217,178,92,.15);color:var(--gold2)}
+.rq em{color:var(--dim);font-style:normal;font-size:12.5px}
+.fset{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.fset.best{border-color:rgba(217,178,92,.55)}
+.fs-h{display:flex;align-items:baseline;gap:8px;font-weight:700}
+.fs-h span{font-weight:400;font-size:12.5px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-h em{font-style:normal;font-size:12.5px;font-weight:800;flex:none}
+.fs-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.fs-g div{background:var(--bg2);border-radius:8px;padding:6px 8px}
+.fs-g span{display:block;font-size:10.5px;color:var(--muted)}
+.fs-g b{display:block;font-size:14px;margin-top:1px}
+.fs-n{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.eqgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:0 auto}
+.eq{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:74px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0}
+.eq img{max-width:34px;max-height:34px;image-rendering:pixelated}
+.eq i{font-style:normal;font-size:11px;color:var(--dim)}
+.eq span{font-size:10.5px;line-height:1.2;color:var(--muted);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+.eq.on{border-color:var(--gold);background:rgba(217,178,92,.1)}
+.eq.off{opacity:.4}
+.gpick{margin-top:12px}
+.gpick .list{margin-top:8px;max-height:340px;overflow:auto}
+.glabel{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);margin-top:12px}
+.gopts{display:flex;flex-direction:column;gap:6px}
+.gopt{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;text-align:left}
+.gopt div{flex:1;min-width:0}
+.gopt b{display:block;font-size:14px}
+.gopt span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.gopt i{width:40px;height:24px;border-radius:12px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.gopt i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--text);transition:transform .15s}
+.gopt.on i{background:var(--gold)}
+.gopt.on i::after{transform:translateX(16px);background:#1c1505}
+.bossline{display:flex;width:100%;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);font-size:13px;text-align:left}
+.bossline b{color:var(--gold2)}
 </style>
 </head>
 <body>
@@ -421,9 +478,11 @@ body.appclosed{overflow:hidden}
       <p class="note">Stats come from the official hiscores through Wise Old Man. “Update” asks the hiscores for fresh numbers (it takes a moment per friend). Clans show up if someone made a group for yours on wiseoldman.net.</p>
     </div>
     <div class="sub-view" id="p-bosses">
+      <div id="bfitCard"></div>
+      <div class="chips" id="bfChips" style="margin-top:12px"></div>
       <div class="toolbar"><input id="bq" type="search" placeholder="Search bosses…" autocomplete="off"></div>
       <div class="list" id="blist"></div>
-      <p class="note">Loot values are estimates from the wiki drop tables at live GE prices. Raids and chest-based bosses can be off.</p>
+      <p class="note">Requirements come from the OSRS Wiki. Quests count once you mark them done in the Quests tab. Loot values are estimates from the wiki drop tables at live GE prices. Raids and chest-based bosses can be off.</p>
     </div>
   </section>
 
@@ -1204,7 +1263,8 @@ function renderPlayerInfo(keepMsg){
     <div><span>Player</span><b style="font-size:15px">${esc(P.name)}</b></div>
     <div><span>Combat</span><b>${combatLevel()}</b></div>
     <div><span>Total</span><b>${tot?tot.level.toLocaleString():'—'}</b></div></div>
-    <p class="note" style="margin-top:8px">${P.type&&P.type!=='regular'&&P.type!=='unknown'?esc(cap(P.type.replace('_',' ')))+' · ':''}Updated ${ago(Math.floor(P.at/1000))}${tot&&tot.experience>0?' · '+gp(tot.experience,1)+' total XP':''}</p>`;
+    <p class="note" style="margin-top:8px">${P.type&&P.type!=='regular'&&P.type!=='unknown'?esc(cap(P.type.replace('_',' ')))+' · ':''}Updated ${ago(Math.floor(P.at/1000))}${tot&&tot.experience>0?' · '+gp(tot.experience,1)+' total XP':''}</p>
+    ${(()=>{ const c=bossCounts(); return `<button class="bossline" id="goBosses"><span>💀</span><span style="flex:1">Bosses you can fight: <b>${c.f.n}/${c.f.t}</b> free-to-play · <b>${c.m.n}/${c.m.t}</b> members</span><span>›</span></button>`; })()}`;
   if(keepMsg) $('#pinfo').insertAdjacentHTML('beforeend',html); else $('#pinfo').innerHTML=html;
 }
 
@@ -1555,7 +1615,7 @@ function toggleQuest(n){
   const on=!S.qdone[n]; if(on) S.qdone[n]=1; else delete S.qdone[n];
   const q=S.quests?.find(x=>x.name===n);
   if(q && q.parentQp) S.quests.filter(x=>x.sub===n).forEach(x=>{ if(on) S.qdone[x.name]=1; else delete S.qdone[x.name]; });
-  save('gl_qdone',S.qdone); renderQuests(); return on;
+  save('gl_qdone',S.qdone); renderQuests(); gearChanged(); if(S.player) renderPlayerInfo(); return on;
 }
 async function openQuest(name){
   S.openId=null;
@@ -1634,17 +1694,498 @@ function cleanWiki(td){
 }
 
 /* ================= BOSSES ================= */
+const BOSSFIT={"obor":{"k":"solo","f2p":1,"req":[["i","A giant key (from hill giants)"]],"fight":{"n":"Obor","id":7416,"hp":120,"def":60,"mag":1,"sk":[90,100,120,1],"off":[100,68,100,65,0,0],"db":[35,40,45,20,20,20,20],"spd":6,"size":2,"a":[],"w":["earth",20],"att":[["crush",22],["ranged",26]],"only":["melee","ranged","magic"]}},"bryophyta":{"k":"solo","f2p":1,"req":[["i","A mossy key (from moss giants)"]],"fight":{"n":"Bryophyta","id":8195,"hp":115,"def":100,"mag":90,"sk":[130,100,1,90],"off":[33,31,0,0,0,0],"db":[0,0,0,0,0,0,0],"spd":6,"size":3,"a":[],"w":["fire",50],"att":[["crush",16],["magic",10]],"only":["melee","ranged","magic"]}},"brutus":{"k":"solo","f2p":1,"req":[["q","The Ides of Milk"]],"note":"He charges and slams, so keep moving.","fight":{"n":"Brutus","id":15626,"hp":58,"def":10,"mag":8,"sk":[12,25,1,8],"off":[0,0,0,0,0,0],"db":[-7,-7,-7,-3,-7,-7,-7],"spd":5,"size":3,"a":[],"w":["earth",25],"att":[["crush",3]],"only":["melee","ranged","magic"]}},"abyssal_sire":{"k":"solo","req":[["s","slayer",85],["t","abyssal demon"]],"fight":{"n":"Abyssal Sire","id":5889,"hp":425,"def":250,"mag":200,"sk":[180,136,1,200],"off":[65,0,0,0,0,0],"db":[40,60,50,20,60,60,60],"spd":7,"size":6,"a":["de"],"w":0,"att":[["crush",32]],"only":["melee","ranged","magic"]}},"alchemical_hydra":{"k":"solo","req":[["s","slayer",95],["t","hydra"]],"fight":{"n":"Alchemical Hydra","id":8615,"hp":1100,"def":100,"mag":260,"sk":[100,100,260,260],"off":[0,0,45,20,45,20],"db":[75,150,150,150,45,45,45],"spd":6,"size":6,"a":["dr"],"w":["earth",50],"att":[["ranged",17],["magic",17]],"only":["melee","ranged","magic"]}},"amoxliatl":{"k":"solo","req":[["q","The Heart of Darkness"]],"fight":{"n":"Amoxliatl","id":13685,"hp":520,"def":80,"mag":170,"sk":[0,0,0,170],"off":[0,0,0,0,160,15],"db":[100,100,40,100,200,200,200],"spd":8,"size":3,"a":["sp"],"w":["fire",30],"att":[["magic",22]],"only":["melee","ranged","magic"]}},"araxxor":{"k":"solo","req":[["s","slayer",92],["q","Priest in Peril"],["t","spider or araxyte"]],"fight":{"n":"Araxxor","id":13668,"hp":1020,"def":135,"mag":190,"sk":[320,320,210,190],"off":[218,10,283,35,260,5],"db":[160,75,15,237,218,218,218],"spd":6,"size":7,"a":[],"w":["fire",50],"att":[["crush",38],["magic",21],["ranged",34]],"only":["melee","ranged","magic"]}},"artio":{"k":"solo","wild":1,"req":[],"fight":{"n":"Artio","id":11992,"hp":450,"def":150,"mag":90,"sk":[250,270,120,90],"off":[0,0,60,18,0,0],"db":[125,110,110,0,40,40,40],"spd":5,"size":3,"a":[],"w":0,"att":[["crush",35],["magic",10],["ranged",17]],"only":["melee","ranged","magic"]}},"barrows_chests":{"k":"chest","req":[["q","Priest in Peril"]],"note":"Six brothers in a row, each needing a different style, so there’s no single gear check."},"callisto":{"k":"solo","wild":1,"req":[],"fight":{"n":"Callisto","id":6609,"hp":1000,"def":225,"mag":140,"sk":[350,300,200,140],"off":[0,0,100,30,0,0],"db":[150,130,125,0,50,50,50],"spd":4,"size":5,"a":[],"w":["fire",30],"att":[["crush",55],["magic",15],["ranged",31]],"only":["melee","ranged","magic"]}},"calvarion":{"k":"solo","wild":1,"req":[],"fight":{"n":"Calvar'ion","id":11993,"hp":150,"def":225,"mag":178,"sk":[250,250,1,178],"off":[0,0,0,0,0,0],"db":[130,128,-10,198,211,211,211],"spd":6,"size":3,"a":["un"],"w":0,"att":[["slash",26],["magic",19]],"only":["melee","ranged","magic"]}},"cerberus":{"k":"solo","req":[["s","slayer",91],["t","hellhound"]],"fight":{"n":"Cerberus","id":5862,"hp":600,"def":100,"mag":220,"sk":[220,220,220,220],"off":[50,0,50,0,50,0],"db":[50,100,25,65,100,100,100],"spd":6,"size":5,"a":["de"],"w":["water",40],"att":[["stab",23],["ranged",23],["magic",23]],"only":["melee","ranged","magic"]}},"chambers_of_xeric":{"k":"raid","req":[],"note":"A raid for 1–100 players."},"chambers_of_xeric_challenge_mode":{"k":"raid","req":[],"note":"The hard version of the Chambers of Xeric."},"chaos_elemental":{"k":"solo","wild":1,"req":[],"fight":{"n":"Chaos Elemental","id":2054,"hp":250,"def":270,"mag":270,"sk":[270,270,270,270],"off":[0,0,0,0,0,0],"db":[70,70,70,70,70,70,70],"spd":4,"size":3,"a":[],"w":["air",50],"att":[["magic",28],["ranged",28],["crush",28]],"only":["melee","ranged","magic"]}},"chaos_fanatic":{"k":"solo","wild":1,"req":[],"fight":{"n":"Chaos Fanatic","id":6619,"hp":225,"def":220,"mag":200,"sk":[1,1,1,200],"off":[0,0,75,-20,0,0],"db":[260,260,250,280,80,50,80],"spd":2,"size":1,"a":[],"w":0,"att":[["magic",21]],"only":["melee","ranged","magic"]}},"commander_zilyana":{"k":"solo","req":[["qp","Troll Stronghold"],["s","agility",70]],"note":"Kill 40 Saradomin followers to open her door.","fight":{"n":"Commander Zilyana","id":2205,"hp":255,"def":300,"mag":300,"sk":[280,196,250,300],"off":[195,20,0,0,200,0],"db":[100,100,100,100,100,100,75],"spd":2,"size":2,"a":[],"w":0,"att":[["crush",27],["magic",31]],"only":["melee","ranged","magic"]}},"corporeal_beast":{"k":"solo","req":[],"note":"Only spears and halberds on stab (and magic) do full damage. Everything else is halved.","fight":{"n":"Corporeal Beast","id":319,"hp":2000,"def":310,"mag":350,"sk":[320,320,150,350],"off":[50,0,0,0,0,0],"db":[25,200,100,150,230,230,100],"spd":4,"size":5,"a":[],"w":["earth",10],"att":[["crush",33],["magic",36]],"only":["melee","ranged","magic"]}},"crazy_archaeologist":{"k":"solo","wild":1,"req":[],"fight":{"n":"Crazy archaeologist","id":6618,"hp":225,"def":240,"mag":1,"sk":[160,90,180,1],"off":[250,25,75,-15,0,0],"db":[5,5,30,250,250,250,250],"spd":3,"size":1,"a":[],"w":0,"att":[["ranged",14],["crush",14]],"only":["melee","ranged","magic"]}},"dagannoth_prime":{"k":"solo","req":[],"note":"Weak to ranged. Bring someone (or a pet rock trick) for the doors in Waterbirth.","fight":{"n":"Dagannoth Prime","id":2266,"hp":255,"def":255,"mag":255,"sk":[255,255,0,255],"off":[0,0,0,0,0,0],"db":[255,255,255,255,10,10,10],"spd":4,"size":3,"a":[],"w":["earth",35],"att":[["magic",50]],"only":["melee","ranged","magic"]}},"dagannoth_rex":{"k":"solo","req":[],"note":"Weak to magic.","fight":{"n":"Dagannoth Rex","id":2267,"hp":255,"def":255,"mag":0,"sk":[255,255,255,0],"off":[0,0,0,0,0,0],"db":[255,255,255,10,255,255,255],"spd":4,"size":3,"a":[],"w":["earth",35],"att":[["slash",26]],"only":["melee","ranged","magic"]}},"dagannoth_supreme":{"k":"solo","req":[],"note":"Weak to melee.","fight":{"n":"Dagannoth Supreme","id":2265,"hp":255,"def":128,"mag":255,"sk":[255,255,255,255],"off":[0,0,0,0,0,0],"db":[10,10,10,255,550,550,550],"spd":4,"size":3,"a":[],"w":["earth",35],"att":[["ranged",30]],"only":["melee","ranged","magic"]}},"deranged_archaeologist":{"k":"solo","req":[["q","Bone Voyage"]],"fight":{"n":"Deranged archaeologist","id":7806,"hp":200,"def":280,"mag":1,"sk":[280,160,320,1],"off":[280,30,90,-10,0,0],"db":[20,20,50,300,300,300,300],"spd":3,"size":1,"a":[],"w":0,"att":[["ranged",28],["crush",25]],"only":["melee","ranged","magic"]}},"duke_sucellus":{"k":"solo","req":[["q","Desert Treasure II - The Fallen Empire"]],"fight":{"n":"Duke Sucellus","id":12191,"hp":485,"def":275,"mag":310,"sk":[300,345,0,310],"off":[200,38,0,0,150,32],"db":[255,45,190,440,320,320,320],"spd":5,"size":7,"a":["de"],"w":0,"att":[["magic",48],["crush",56]],"only":["melee","ranged","magic"]}},"general_graardor":{"k":"solo","req":[["qp","Troll Stronghold"],["s","strength",70]],"note":"Kill 40 Bandos followers to open his door.","fight":{"n":"General Graardor","id":2215,"hp":255,"def":250,"mag":80,"sk":[280,350,350,80],"off":[120,43,100,40,0,0],"db":[90,90,90,298,90,90,90],"spd":6,"size":4,"a":[],"w":["earth",40],"att":[["crush",60],["ranged",35]],"only":["melee","ranged","magic"]}},"giant_mole":{"k":"solo","req":[],"note":"Bring a light source for the dark lair.","fight":{"n":"Giant Mole","id":5779,"hp":200,"def":200,"mag":200,"sk":[200,200,1,200],"off":[0,0,0,0,0,0],"db":[60,80,100,80,60,60,60],"spd":4,"size":3,"a":[],"w":["earth",50],"att":[["crush",21]],"only":["melee","ranged","magic"]}},"grotesque_guardians":{"k":"solo","req":[["s","slayer",75],["t","gargoyle"],["i","A brittle key"]],"note":"Numbers are for Dusk, who only takes melee. Dawn needs ranged or magic.","fight":{"n":"Dusk","id":7851,"hp":450,"def":100,"mag":140,"sk":[200,140,140,140],"off":[0,0,0,0,0,0],"db":[0,0,0,0,0,0,0],"spd":6,"size":4,"a":["go"],"w":["earth",40],"att":[["slash",15]],"only":["melee"]}},"hespori":{"k":"solo","req":[["s","farming",65]],"fight":{"n":"Hespori","id":8583,"hp":300,"def":120,"mag":126,"sk":[1,1,150,126],"off":[0,0,150,0,150,0],"db":[60,20,60,80,80,80,80],"spd":6,"size":3,"a":[],"w":["fire",100],"att":[["ranged",8],["magic",14]],"only":["melee","ranged","magic"]}},"kalphite_queen":{"k":"solo","req":[],"note":"Numbers are for her first form.","fight":{"n":"Kalphite Queen","id":963,"hp":255,"def":300,"mag":150,"sk":[300,300,1,150],"off":[0,0,0,0,0,0],"db":[50,50,10,100,100,100,100],"spd":4,"size":5,"a":["ka"],"w":["fire",40],"att":[["stab",31],["ranged",31],["magic",31]],"only":["melee","ranged","magic"]}},"king_black_dragon":{"k":"solo","req":[],"fight":{"n":"King Black Dragon","id":239,"hp":240,"def":240,"mag":240,"sk":[240,240,1,240],"off":[0,0,0,0,0,0],"db":[40,90,90,80,70,70,40],"spd":4,"size":5,"a":["dr","fi"],"w":["water",50],"att":[["stab",25],["fire",65]],"only":["melee","ranged","magic"]}},"kraken":{"k":"solo","req":[["s","slayer",87],["t","cave kraken"]],"fight":{"n":"Kraken","id":494,"hp":255,"def":1,"mag":1,"sk":[1,1,1,1],"off":[0,0,0,0,0,50],"db":[0,0,0,130,300,300,300],"spd":4,"size":4,"a":[],"w":["earth",50],"att":[["magic",28,1]],"only":["ranged","magic"]}},"kreearra":{"k":"solo","req":[["qp","Troll Stronghold"],["s","ranged",70]],"note":"Kill 40 Armadyl followers to open his door. Melee can’t reach him.","fight":{"n":"Kree'arra","id":3162,"hp":255,"def":260,"mag":200,"sk":[300,200,380,200],"off":[136,12,120,50,0,0],"db":[180,180,180,200,200,200,200],"spd":3,"size":5,"a":["fl"],"w":["air",30],"att":[["ranged",69],["magic",21],["crush",25]],"only":["ranged","magic"]}},"kril_tsutsaroth":{"k":"solo","req":[["qp","Troll Stronghold"],["s","hitpoints",70]],"note":"Kill 40 Zamorak followers to open his door.","fight":{"n":"K'ril Tsutsaroth","id":3129,"hp":255,"def":270,"mag":200,"sk":[340,300,1,200],"off":[160,31,0,0,0,0],"db":[70,80,80,80,80,80,80],"spd":6,"size":5,"a":["de"],"w":["water",30],"att":[["slash",46],["magic",30]],"only":["melee","ranged","magic"]}},"lunar_chests":{"k":"chest","req":[["q","Perilous Moons"]],"note":"Three moon bosses before the chest, so there’s no single gear check."},"mimic":{"k":"solo","req":[["i","A mimic casket (elite or master clue)"]],"fight":{"n":"The Mimic","id":8633,"hp":230,"def":120,"mag":60,"sk":[185,120,1,60],"off":[135,48,0,0,180,0],"db":[160,165,150,30,145,145,145],"spd":3,"size":5,"a":[],"w":0,"att":[["crush",23],["magic",7]],"only":["melee","ranged","magic"]}},"nex":{"k":"group","req":[["qp","Troll Stronghold"],["q","The Frozen Door"]],"note":"Usually fought in a team. Needs 70 Agility, Strength, Ranged and Hitpoints for the Frozen Door.","fight":{"n":"Nex","id":11278,"hp":3400,"def":260,"mag":230,"sk":[315,200,350,230],"off":[200,20,150,5,100,22],"db":[40,140,35,300,190,190,150],"spd":4,"size":3,"a":[],"w":0,"att":[["magic",33],["ranged",39],["crush",27]],"only":["melee","ranged","magic"]}},"nightmare":{"k":"group","req":[["q","Priest in Peril"]],"note":"A group boss.","fight":{"n":"The Nightmare","id":9425,"hp":2400,"def":150,"mag":150,"sk":[150,150,150,150],"off":[140,128,140,64,140,64],"db":[120,180,40,600,600,600,600],"spd":6,"size":5,"a":[],"w":0,"att":[["slash",50],["ranged",32],["magic",32]],"only":["melee","ranged","magic"]}},"phosanis_nightmare":{"k":"solo","req":[["q","Priest in Peril"]],"fight":{"n":"Phosani's Nightmare","id":9416,"hp":3200,"def":150,"mag":150,"sk":[150,150,150,150],"off":[220,274,220,162,220,162],"db":[120,180,40,600,600,600,600],"spd":6,"size":5,"a":[],"w":0,"att":[["slash",73],["ranged",56],["magic",56]],"only":["melee","ranged","magic"]}},"phantom_muspah":{"k":"solo","req":[["q","Secrets of the North"]],"fight":{"n":"Phantom Muspah","id":12077,"hp":850,"def":200,"mag":150,"sk":[280,280,280,150],"off":[393,11,64,6,280,180],"db":[185,134,120,437,56,56,56],"spd":6,"size":5,"a":["sp"],"w":["air",65],"att":[["ranged",61],["magic",61]],"only":["melee","ranged","magic"]}},"sarachnis":{"k":"solo","req":[],"fight":{"n":"Sarachnis","id":8713,"hp":400,"def":150,"mag":150,"sk":[200,240,300,150],"off":[30,0,15,15,0,0],"db":[60,40,10,150,300,300,300],"spd":4,"size":5,"a":[],"w":["fire",40],"att":[["crush",31],["ranged",31]],"only":["melee","ranged","magic"]}},"scorpia":{"k":"solo","wild":1,"req":[],"fight":{"n":"Scorpia","id":6615,"hp":200,"def":180,"mag":1,"sk":[250,150,1,1],"off":[60,0,0,0,0,0],"db":[246,284,284,44,284,284,284],"spd":4,"size":5,"a":[],"w":["fire",35],"att":[["stab",16]],"only":["melee","ranged","magic"]}},"scurrius":{"k":"solo","req":[],"fight":{"n":"Scurrius","id":7222,"hp":500,"def":60,"mag":50,"sk":[300,100,50,50],"off":[150,10,150,10,150,20],"db":[20,20,20,10,20,20,20],"spd":4,"size":3,"a":["ra"],"w":0,"att":[["magic",8],["ranged",7],["crush",13]],"only":["melee","ranged","magic"]}},"skotizo":{"k":"solo","req":[["i","A dark totem"]],"fight":{"n":"Skotizo","id":7286,"hp":450,"def":200,"mag":280,"sk":[240,250,1,280],"off":[160,31,0,0,0,0],"db":[80,80,80,80,130,130,130],"spd":5,"size":5,"a":["de"],"w":["water",40],"att":[["stab",38],["magic",29]],"only":["melee","ranged","magic"]}},"sol_heredit":{"k":"wave","req":[["q","Children of the Sun"]],"note":"The last of 12 waves in the Fortis Colosseum. Most of his damage is dodged, not prayed."},"spindel":{"k":"solo","wild":1,"req":[],"fight":{"n":"Spindel","id":11998,"hp":515,"def":225,"mag":235,"sk":[200,130,286,235],"off":[0,0,0,0,0,0],"db":[70,70,10,205,103,103,103],"spd":4,"size":4,"a":[],"w":["fire",25],"att":[["stab",14],["magic",24],["ranged",30]],"only":["melee","ranged","magic"]}},"tempoross":{"k":"skill","req":[["s","fishing",35]],"note":"A Fishing boss, not a combat one."},"the_gauntlet":{"k":"wave","req":[["q","Song of the Elves"]],"note":"You make your gear inside, so what you bring doesn’t matter."},"the_corrupted_gauntlet":{"k":"wave","req":[["q","Song of the Elves"],["i","Beat the normal Gauntlet once"]],"note":"You make your gear inside, so what you bring doesn’t matter."},"the_hueycoatl":{"k":"group","req":[["q","Children of the Sun"]],"note":"A group boss. Numbers are for fighting her alone.","fight":{"n":"The Hueycoatl","id":14009,"hp":2500,"def":125,"mag":50,"sk":[150,50,50,50],"off":[100,50,250,50,200,50],"db":[100,100,0,200,350,350,350],"spd":5,"size":7,"a":["dr"],"w":["earth",60],"att":[["crush",11],["magic",11],["ranged",11]],"only":["melee","ranged","magic"]}},"the_leviathan":{"k":"solo","req":[["q","Desert Treasure II - The Fallen Empire"]],"fight":{"n":"The Leviathan","id":12214,"hp":900,"def":250,"mag":160,"sk":[300,360,160,160],"off":[200,22,300,26,160,58],"db":[260,190,230,280,50,50,25],"spd":5,"size":7,"a":[],"w":0,"att":[["crush",50],["ranged",24],["magic",32]],"only":["ranged","magic"]}},"the_royal_titans":{"k":"solo","req":[],"note":"Two giants, made for a duo. Numbers are for one of them.","fight":{"n":"Eldric the Ice King","id":14147,"hp":600,"def":100,"mag":100,"sk":[300,250,150,100],"off":[150,0,100,100,100,100],"db":[12,12,0,700,700,700,700],"spd":7,"size":3,"a":[],"w":["fire",50],"att":[["crush",26]],"only":["melee","ranged","magic"]}},"the_whisperer":{"k":"solo","req":[["q","Desert Treasure II - The Fallen Empire"]],"fight":{"n":"The Whisperer","id":12204,"hp":900,"def":250,"mag":180,"sk":[280,280,180,180],"off":[140,30,160,70,190,58],"db":[180,300,220,10,300,300,300],"spd":10,"size":3,"a":[],"w":["earth",60],"att":[["magic",36],["ranged",40]],"only":["melee","ranged","magic"]}},"theatre_of_blood":{"k":"raid","req":[["q","Priest in Peril"]],"note":"A raid for 1–5 players."},"theatre_of_blood_hard_mode":{"k":"raid","req":[["q","Priest in Peril"]],"note":"The hard version of the Theatre of Blood."},"thermonuclear_smoke_devil":{"k":"solo","req":[["s","slayer",93],["t","smoke devil"]],"fight":{"n":"Thermonuclear smoke devil","id":499,"hp":240,"def":360,"mag":1,"sk":[230,220,310,1],"off":[0,0,0,0,0,0],"db":[11,4,9,800,900,900,900],"spd":2,"size":4,"a":[],"w":["air",20],"att":[["ranged",8,1]],"only":["melee","ranged","magic"]}},"tombs_of_amascut":{"k":"raid","req":[["q","Beneath Cursed Sands"]],"note":"A raid for 1–8 players."},"tombs_of_amascut_expert":{"k":"raid","req":[["q","Beneath Cursed Sands"]],"note":"The hard version of the Tombs of Amascut."},"tzkal_zuk":{"k":"wave","req":[["i","A fire cape to sacrifice"]],"note":"The end of the Inferno’s 69 waves."},"tztok_jad":{"k":"wave","req":[],"note":"The end of the Fight Caves’ 63 waves. It’s all about switching prayers."},"vardorvis":{"k":"solo","req":[["q","Desert Treasure II - The Fallen Empire"]],"fight":{"n":"Vardorvis","id":12223,"hp":700,"def":0,"mag":215,"sk":[280,0,0,215],"off":[190,10,0,0,0,0],"db":[215,65,85,580,580,580,580],"spd":5,"size":2,"a":[],"w":["fire",35],"att":[["slash",43]],"only":["melee","ranged","magic"]}},"venenatis":{"k":"solo","wild":1,"req":[],"fight":{"n":"Venenatis","id":6610,"hp":850,"def":321,"mag":300,"sk":[300,200,350,300],"off":[0,0,0,0,0,0],"db":[100,100,10,300,150,150,150],"spd":4,"size":4,"a":[],"w":["fire",40],"att":[["stab",21],["magic",31],["ranged",36]],"only":["melee","ranged","magic"]}},"vetion":{"k":"solo","wild":1,"req":[],"fight":{"n":"Vet'ion","id":6611,"hp":255,"def":395,"mag":300,"sk":[430,430,1,300],"off":[0,0,0,0,0,0],"db":[201,200,-10,250,270,270,270],"spd":6,"size":3,"a":["un"],"w":0,"att":[["slash",44],["magic",31]],"only":["melee","ranged","magic"]}},"vorkath":{"k":"solo","req":[["q","Dragon Slayer II"]],"fight":{"n":"Vorkath","id":8059,"hp":750,"def":214,"mag":150,"sk":[560,308,308,150],"off":[16,0,78,0,150,56],"db":[26,108,108,240,26,26,26],"spd":5,"size":7,"a":["dr","un","fi"],"w":["fire",40],"att":[["magic",30],["ranged",32],["fire",73]],"only":["melee","ranged","magic"]}},"wintertodt":{"k":"skill","req":[["s","firemaking",50]],"note":"A Firemaking boss, not a combat one."},"yama":{"k":"solo","req":[["q","A Kingdom Divided"]],"note":"His melee goes through prayer and his Judge phases need both melee and magic.","fight":{"n":"Yama","id":14176,"hp":2500,"def":225,"mag":250,"sk":[320,350,210,250],"off":[50,15,100,80,100,65],"db":[100,80,333,0,333,220,333],"spd":8,"size":5,"a":["de"],"w":["water",50],"att":[["slash",44],["ranged",49],["magic",46]],"only":["melee","ranged","magic"]}},"zalcano":{"k":"skill","req":[["q","Song of the Elves"]],"note":"A Mining and Smithing boss, not a combat one."},"zulrah":{"k":"solo","req":[["qp","Regicide"]],"note":"She swaps forms. Bring ranged and magic.","fight":{"n":"Zulrah","id":2042,"hp":500,"def":300,"mag":300,"sk":[1,1,300,300],"off":[0,0,50,20,50,20],"db":[0,0,0,-45,50,50,50],"spd":3,"size":5,"a":[],"w":["fire",50],"att":[["ranged",41],["magic",41]],"only":["ranged","magic"]}},"doom_of_mokhaiotl":{"k":"solo","req":[["q","The Final Dawn"]],"note":"Numbers are for the first delve. It gets tougher every level down.","fight":{"n":"Doom of Mokhaiotl","id":14707,"hp":525,"def":90,"mag":275,"sk":[300,190,110,275],"off":[210,45,120,50,125,30],"db":[300,300,60,160,160,160,160],"spd":6,"size":5,"a":["de"],"w":0,"att":[["crush",47],["magic",42],["ranged",21]],"only":["melee","ranged","magic"]}},"shellbane_gryphon":{"k":"solo","req":[["q","Troubled Tortugans"],["t","gryphon"],["i","A tortugan shield"]],"note":"Without a tortugan shield its melee hits through prayer.","fight":{"n":"Shellbane gryphon","id":14860,"hp":400,"def":120,"mag":100,"sk":[160,210,150,100],"off":[0,0,20,0,0,0],"db":[10,20,40,100,60,60,60],"spd":5,"size":4,"a":[],"w":["air",50],"att":[["crush",22],["ranged",16]],"only":["melee","ranged","magic"]}}};
+/* ================= BOSS CHECK: what you can fight, and whether your gear can take it ================= */
+const GEAR_URL='/gear.json?v=1';
+const GSLOTS=['head','cape','neck','ammo','weapon','body','shield','legs','hands','feet','ring'];
+const GSLOT_NAME={head:'Head',cape:'Cape',neck:'Neck',ammo:'Ammo',weapon:'Weapon',body:'Body',shield:'Shield',legs:'Legs',hands:'Hands',feet:'Feet',ring:'Ring'};
+const GSET_NAME={melee:'Melee',ranged:'Ranged',magic:'Magic'};
+const GSET_IC={melee:'⚔️',ranged:'🏹',magic:'🔮'};
+const MELEE_STYLES={ // [attack type, stance] A=accurate G=aggressive C=controlled
+  '2h Sword':[['slash','A'],['slash','G'],['crush','G']], Axe:[['slash','A'],['slash','G'],['crush','G']],
+  Banner:[['stab','A'],['slash','G'],['crush','C']], Blunt:[['crush','A'],['crush','G']], Bludgeon:[['crush','G']],
+  Bulwark:[['crush','A']], Claw:[['slash','A'],['slash','G'],['stab','C']], Partisan:[['stab','A'],['stab','G'],['crush','G']],
+  Pickaxe:[['stab','A'],['stab','G'],['crush','G']], Polearm:[['stab','C'],['slash','G']], Polestaff:[['crush','A'],['crush','G']],
+  Scythe:[['slash','A'],['slash','G'],['crush','G']], 'Slash Sword':[['slash','A'],['slash','G'],['stab','C']],
+  Spear:[['stab','C'],['slash','C'],['crush','C']], Spiked:[['crush','A'],['crush','G'],['stab','C']],
+  'Stab Sword':[['stab','A'],['stab','G'],['slash','G']], Unarmed:[['crush','A'],['crush','G']], Whip:[['slash','A'],['slash','C']],
+  Staff:[['crush','A'],['crush','G']], 'Bladed Staff':[['stab','A'],['slash','G']], Flail:[['crush','A'],['crush','G']],
+  'Extending Chain Mace':[['crush','A'],['crush','G']], 'Multi-Melee':[['stab','A'],['slash','G'],['crush','G']], Salamander:[['slash','G']]
+};
+const RANGED_CATS={Bow:'standard',Crossbow:'heavy',Thrown:'light',Chinchompas:'heavy'};
+const POWERED_CATS=['Powered Staff','Powered Book'];
+const ATK_I={stab:0,slash:1,crush:2,magic:3,ranged:4};
+const GEAR_PRESETS={
+  melee:[['Rune (F2P)',["Rune full helm","Amulet of power","Rune scimitar","Rune platebody","Rune kiteshield","Rune platelegs","Leather gloves","Leather boots"]],
+    ['Whip',["Helm of Neitiznot","Fire cape","Amulet of glory","Abyssal whip","Fighter torso","Dragon defender","Dragon platelegs","Barrows gloves","Dragon boots","Berserker ring (i)"]],
+    ['Bandos',["Neitiznot faceguard","Infernal cape","Amulet of torture","Osmumten's fang","Bandos chestplate","Avernic defender","Bandos tassets","Ferocious gloves","Primordial boots","Ultor ring"]],
+    ['Torva',["Torva full helm","Infernal cape","Amulet of rancour","Scythe of Vitur","Torva platebody","Torva platelegs","Ferocious gloves","Primordial boots","Ultor ring"]]],
+  ranged:[['Maple (F2P)',["Coif","Amulet of power","Maple shortbow","Adamant arrow","Green d'hide body","Green d'hide chaps","Green d'hide vambraces","Leather boots"]],
+    ['Rune crossbow',["Archer helm","Ava's accumulator","Amulet of glory","Rune crossbow","Runite bolts","Black d'hide body","Black d'hide chaps","Barrows gloves","Ranger boots","Archers ring (i)"]],
+    ['Armadyl',["Armadyl helmet","Ava's assembler","Necklace of anguish","Bow of Faerdhinen (c)","Armadyl chestplate","Armadyl chainskirt","Zaryte vambraces","Pegasian boots","Venator ring"]],
+    ['Masori',["Masori mask (f)","Dizana's quiver","Necklace of anguish","Twisted bow","Dragon arrow","Masori body (f)","Masori chaps (f)","Zaryte vambraces","Pegasian boots","Venator ring"]]],
+  magic:[['Wizard (F2P)',["Blue wizard hat","Amulet of magic","Staff of fire","Zamorak monk top","Zamorak monk bottom","Leather boots"]],
+    ['Mystic',["Mystic hat","Saradomin cape","Amulet of glory","Trident of the Seas","Mystic robe top","Mage's book","Mystic robe bottom","Mystic gloves","Mystic boots","Seers ring (i)"]],
+    ["Ahrim's",["Ahrim's hood","Imbued Saradomin cape","Occult necklace","Trident of the Swamp","Ahrim's robetop","Malediction ward","Ahrim's robeskirt","Tormented bracelet","Eternal boots","Magus ring"]],
+    ['Ancestral',["Ancestral hat","Imbued Saradomin cape","Occult necklace","Tumeken's shadow","Ancestral robe top","Ancestral robe bottom","Confliction gauntlets","Avernic treads","Magus ring"]]]
+};
+const SPELL_TIERS=[ // [name, wind/water/earth/fire level, max hits by element order]
+  ['Strike',[1,5,9,13],[2,4,6,8]],['Bolt',[17,23,29,35],[9,10,11,12]],['Blast',[41,47,53,59],[13,14,15,16]],
+  ['Wave',[62,65,70,75],[17,18,19,20]],['Surge',[81,85,90,95],[21,22,23,24]]];
+const ELEMENTS=['air','water','earth','fire'], EL_NAME={air:'Wind',water:'Water',earth:'Earth',fire:'Fire'};
+const ICE=[['Ice Rush',58,16],['Ice Burst',70,22],['Ice Blitz',82,26],['Ice Barrage',94,30]];
+const VERDICT={easy:['Easy','g'],ok:['You can take it','gold'],tough:['Tough','warn'],hard:['Not yet','bad'],none:['Can’t hurt it','bad']};
+const VRANK={easy:4,ok:3,tough:2,hard:1,none:0};
+
+S.gear=load('gl_gear',null)||{sets:{melee:{},ranged:{},magic:{}},opt:{pots:1,fire:1,task:0,book:'std'}};
+S.gear.sets=S.gear.sets||{melee:{},ranged:{},magic:{}}; S.gear.opt=S.gear.opt||{pots:1,fire:1,task:0,book:'std'};
+S.bf=S.bf||'all'; S.gtab='melee'; S.gslot=null; S.gq='';
+let GEAR=null, gearLoading=null;
+function saveGear(){ save('gl_gear',S.gear); }
+
+function loadGear(){
+  if(GEAR) return Promise.resolve(GEAR);
+  if(gearLoading) return gearLoading;
+  gearLoading=fetch(GEAR_URL).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(j=>{
+    const byId=new Map(), byName=new Map(), items=j.i.map(r=>{
+      const it={id:r[0],name:r[1],slot:j.s[r[2]],speed:r[3],cat:j.c[r[4]],two:!!r[5],a:r.slice(6,11),d:r.slice(11,16),str:r[16],rstr:r[17],mdmg:r[18],pray:r[19],img:r[20]||0};
+      byId.set(it.id,it); const k=it.name.toLowerCase()+'|'+it.slot; if(!byName.has(k)) byName.set(k,it); return it; });
+    GEAR={items,byId,byName}; return GEAR;
+  }).catch(e=>{ gearLoading=null; throw e; });
+  return gearLoading;
+}
+function gearImg(it){ return iconUrl(it.img||it.name+'.png'); }
+function gearOf(set){ const out={}; if(!GEAR) return out; GSLOTS.forEach(s=>{ const id=S.gear.sets[set]?.[s]; const it=id&&GEAR.byId.get(id); if(it) out[s]=it; }); return out; }
+function setHasGear(set){ return Object.keys(S.gear.sets[set]||{}).some(s=>S.gear.sets[set][s]); }
+function anyGear(){ return ['melee','ranged','magic'].some(setHasGear); }
+
+/* ---------- requirements ---------- */
+function questDone(n){
+  if(S.qdone[n]) return true; const l=n.toLowerCase();
+  return Object.keys(S.qdone).some(k=>S.qdone[k] && k.toLowerCase()===l);
+}
+function bossReqs(k){
+  const b=BOSSFIT[k]; if(!b) return null;
+  const list=b.req.map(r=>{
+    if(r[0]==='s'){ const have=S.player?lvl(r[1]):null; return {txt:`${r[2]} ${skillName(r[1])}`, st:have==null?'unk':have>=r[2]?'ok':'no', have, need:r[2], skill:r[1]}; }
+    if(r[0]==='q') return {txt:r[1], st:questDone(r[1])?'ok':'q', quest:r[1]};
+    if(r[0]==='qp') return {txt:`Part of ${r[1]}`, st:questDone(r[1])?'ok':'q', quest:r[1]};
+    if(r[0]==='t') return {txt:`Only on a ${r[1]} Slayer task`, st:'info'};
+    return {txt:r[1], st:'info'};
+  });
+  let st='ok';
+  if(list.some(x=>x.st==='no')) st='locked'; else if(list.some(x=>x.st==='q')) st='quest'; else if(!S.player && list.some(x=>x.st==='unk')) st='unk';
+  return {list, st};
+}
+
+/* ---------- fight maths (OSRS combat formulas) ---------- */
+function plv(){ const g=k=>Math.max(1,lvl(k)); return {att:g('attack'),str:g('strength'),def:g('defence'),rng:g('ranged'),mag:g('magic'),hp:Math.max(10,g('hitpoints')),pray:g('prayer')}; }
+function hitChance(atk,def){ return atk>def ? 1-(def+2)/(2*(atk+1)) : atk/(2*(def+1)); }
+function fangChance(atk,def){ return atk>def ? 1-(def+2)*(2*def+3)/(atk+1)/(atk+1)/6 : atk*(4*atk+5)/6/(atk+1)/(def+1); }
+function wearing(g,slot,re){ return g[slot] && re.test(g[slot].name); }
+function prayFor(type,P,f2p){
+  const o=S.gear.opt, p=P.pray, r={acc:1,str:1,def:1,mdef:1,mdmg:0,name:''};
+  if(type==='melee'){
+    if(!f2p && o.piety!==0 && (o.piety||questDone("King's Ransom")) && p>=70 && P.def>=70) return {...r,acc:1.2,str:1.23,def:1.25,name:'Piety'};
+    if(!f2p && o.piety!==0 && (o.piety||questDone("King's Ransom")) && p>=60 && P.def>=65) return {...r,acc:1.15,str:1.18,def:1.2,name:'Chivalry'};
+    r.str=p>=31?1.15:p>=13?1.1:p>=4?1.05:1; r.acc=p>=34?1.15:p>=16?1.1:p>=7?1.05:1;
+    r.name=p>=34?'Ultimate Strength + Incredible Reflexes':p>=16?'Superhuman Strength + Improved Reflexes':p>=7?'Burst of Strength + Clarity of Thought':'';
+  } else if(type==='ranged'){
+    if(!f2p && o.rigour && p>=74) return {...r,acc:1.2,str:1.23,def:1.25,name:'Rigour'};
+    const t=!f2p&&p>=44?[1.15,'Eagle Eye']:p>=26?[1.1,'Hawk Eye']:p>=8?[1.05,'Sharp Eye']:[1,''];
+    r.acc=r.str=t[0]; r.name=t[1];
+  } else {
+    if(!f2p && o.augury && p>=77) return {...r,acc:1.25,def:1.25,mdef:1.25,mdmg:40,name:'Augury'};
+    const t=!f2p&&p>=45?[1.15,20,'Mystic Might']:p>=27?[1.1,10,'Mystic Lore']:p>=9?[1.05,0,'Mystic Will']:[1,0,''];
+    r.acc=r.mdef=t[0]; r.mdmg=t[1]; r.name=t[2];
+  }
+  if(r.def===1) r.def=p>=28?1.15:p>=10?1.1:p>=1?1.05:1;
+  return r;
+}
+function boosts(P,f2p){
+  if(!S.gear.opt.pots) return {att:0,str:0,def:0,rng:0,mag:0};
+  if(f2p) return {att:0,str:3+Math.floor(P.str*.1),def:0,rng:0,mag:0};
+  const sc=l=>5+Math.floor(l*.15);
+  return {att:sc(P.att),str:sc(P.str),def:sc(P.def),rng:4+Math.floor(P.rng*.1),mag:4};
+}
+function gearTotals(g, type){
+  const t={a:[0,0,0,0,0],d:[0,0,0,0,0],str:0,rstr:0,mdmg:0,pray:0};
+  const w=g.weapon, am=g.ammo;
+  let ammoStrOk=false;
+  if(w && w.cat==='Bow') ammoStrOk=!!am && /arrow/i.test(am.name) && !/crystal bow|faerdhinen|craw's bow|webweaver|venator bow|blessed bow/i.test(w.name);
+  if(w && w.cat==='Crossbow') ammoStrOk=!!am && (/bolt/i.test(am.name) && !/ballista/i.test(w.name) || /javelin/i.test(am.name) && /ballista/i.test(w.name));
+  GSLOTS.forEach(s=>{ const it=g[s]; if(!it) return;
+    if(s==='shield' && w && w.two) return;
+    it.a.forEach((v,i)=>t.a[i]+=v); it.d.forEach((v,i)=>t.d[i]+=v);
+    t.str+=it.str; t.mdmg+=it.mdmg; t.pray+=it.pray;
+    if(s==='ammo' && !ammoStrOk) return; // arrows/bolts only count for the right launcher
+    t.rstr+=it.rstr;
+  });
+  if(w && /blowpipe/i.test(w.name) && S.gear.opt.dart){ const d=GEAR.byId.get(S.gear.opt.dart); if(d) t.rstr+=d.rstr; }
+  if(w && /Tumeken's shadow/i.test(w.name)){ t.a[3]=w.a[3]+(t.a[3]-w.a[3])*3; t.mdmg=Math.min(1000,w.mdmg+(t.mdmg-w.mdmg)*3); }
+  return t;
+}
+function voidSet(g){
+  const base=wearing(g,'body',/void knight top|elite void top/i) && wearing(g,'legs',/void knight robe|elite void robe/i) && wearing(g,'hands',/void knight gloves/i);
+  if(!base) return '';
+  const elite=wearing(g,'body',/elite/i)&&wearing(g,'legs',/elite/i);
+  if(wearing(g,'head',/void melee helm/i)) return 'melee';
+  if(wearing(g,'head',/void ranger helm/i)) return elite?'ranged-e':'ranged';
+  if(wearing(g,'head',/void mage helm/i)) return elite?'magic-e':'magic';
+  return '';
+}
+function npcDefRoll(f,t,rtype){
+  const lv=t==='magic'?f.mag:f.def;
+  const bonus=t==='ranged'?f.db[{light:4,standard:5,heavy:6}[rtype]||5]:f.db[ATK_I[t]];
+  return (lv+9)*(bonus+64);
+}
+function tbow(cur,magic,acc){
+  const fac=acc?10:14, base=acc?140:250;
+  const t2=Math.trunc((3*magic-fac)/100), t3=Math.trunc((Math.trunc(3*magic/10)-10*fac)**2/100);
+  return Math.trunc(cur*Math.max(0,Math.min(base,base+t2-t3))/100);
+}
+function bestSpell(P,f,f2p){
+  const book=S.gear.opt.book||'std', m=P.mag+(S.gear.opt.pots&&!f2p?4:0);
+  if(book==='anc' && !f2p){ let s=null; ICE.forEach(x=>{ if(P.mag>=x[1]) s={name:x[0],max:x[2],el:null}; }); if(s) return s; }
+  let tier=null; SPELL_TIERS.forEach((t,i)=>{ if(P.mag>=t[1][0] && (!f2p||i<3)) tier=t; });
+  if(!tier) return null;
+  const unlocked=ELEMENTS.filter((e,i)=>P.mag>=tier[1][i]);
+  const max=tier[2][unlocked.length-1];
+  const weak=f.w&&unlocked.includes(f.w[0])?f.w[0]:unlocked.includes('fire')?'fire':unlocked[unlocked.length-1];
+  return {name:`${EL_NAME[weak]} ${tier[0]}`, max, el:weak};
+}
+function attackSet(set, b, P){
+  const f=b.fight, f2p=!!b.f2p, g=gearOf(set), w=g.weapon;
+  const attrs=f.a, task=b.req.some(r=>r[0]==='t')||!!S.gear.opt.task;
+  const pr=prayFor(set,P,f2p), bo=boosts(P,f2p), T=gearTotals(g,set), vd=voidSet(g);
+  const out={set, pray:pr.name, weapon:w?w.name:''};
+  const cat=w?w.cat:'Unarmed';
+  if(set==='melee'){
+    if(w && (RANGED_CATS[cat]||POWERED_CATS.includes(cat))) return {...out, why:'Pick a melee weapon'};
+    if(!f.only.includes('melee') && !(cat==='Polearm' && /^(?:zulrah|kree)/i.test(f.n))) return {...out, why:attrs.includes('fl')?'Melee can’t reach it':'It can’t be hit with melee'};
+    const styles=MELEE_STYLES[cat]||[[['stab','slash','crush'].reduce((a,t)=>T.a[ATK_I[t]]>T.a[ATK_I[a]]?t:a,'slash'),'G']];
+    let best=null;
+    styles.forEach(([type,stance])=>{
+      let ea=Math.floor((P.att+bo.att)*pr.acc)+(stance==='A'?3:stance==='C'?1:0)+8;
+      let es=Math.floor((P.str+bo.str)*pr.str)+(stance==='G'?3:stance==='C'?1:0)+8;
+      if(vd==='melee'){ ea=Math.floor(ea*1.1); es=Math.floor(es*1.1); }
+      let atk=ea*(T.a[ATK_I[type]]+64), max=Math.floor((es*(T.str+64)+320)/640);
+      const salveE=wearing(g,'neck',/salve amulet ?\(e\)|salve amulet\(ei\)/i), salve=wearing(g,'neck',/^salve amulet(\(i\))?$/i);
+      if(attrs.includes('un') && salveE){ atk=Math.trunc(atk*6/5); max=Math.trunc(max*6/5); }
+      else if(attrs.includes('un') && salve){ atk=Math.trunc(atk*7/6); max=Math.trunc(max*7/6); }
+      else if(task && wearing(g,'head',/slayer helmet|black mask/i)){ atk=Math.trunc(atk*7/6); max=Math.trunc(max*7/6); }
+      if(attrs.includes('de') && w && /^(arclight|emberlight)$/i.test(w.name)){ atk=Math.trunc(atk*1.7); max=Math.trunc(max*1.7); }
+      if(attrs.includes('de') && w && /^(silverlight|darklight)/i.test(w.name)){ atk=Math.trunc(atk*1.6); max=Math.trunc(max*1.6); }
+      if(attrs.includes('dr') && w && /dragon hunter lance/i.test(w.name)){ atk=Math.trunc(atk*6/5); max=Math.trunc(max*6/5); }
+      if(attrs.includes('ka') && w && /^keris/i.test(w.name)){ max=Math.trunc(max*133/100); if(/breaching/i.test(w.name)) atk=Math.trunc(atk*133/100); }
+      if(attrs.includes('ra') && w && /^bone (mace|shortbow|staff)/i.test(w.name)) max+=10;
+      if(w && /tzhaar|toktz/i.test(w.name) && wearing(g,'head',/obsidian helmet/i) && wearing(g,'body',/obsidian platebody/i) && wearing(g,'legs',/obsidian platelegs/i)){ atk=Math.trunc(atk*1.1); max=Math.trunc(max*1.1); }
+      if(w && /tzhaar|toktz/i.test(w.name) && wearing(g,'neck',/berserker necklace/i)) max=Math.trunc(max*1.2);
+      if(w && /colossal blade/i.test(w.name)) max+=Math.min(f.size*2,10);
+      if(type==='crush'){ const inq=(wearing(g,'head',/inquisitor's great helm/i)?1:0)+(wearing(g,'body',/inquisitor's hauberk/i)?2:0)+(wearing(g,'legs',/inquisitor's plateskirt/i)?2:0);
+        if(inq){ atk=Math.trunc(atk*(200+inq)/200); max=Math.trunc(max*(200+inq)/200); } }
+      const def=npcDefRoll(f,type);
+      const fang=w && /osmumten's fang/i.test(w.name);
+      let acc=fang&&type==='stab'?fangChance(atk,def):hitChance(atk,def), dmg;
+      if(fang){ const mn=Math.trunc(max*3/20); dmg=acc*(mn+(max-mn))/2; max-=mn; }
+      else if(w && /scythe of vitur/i.test(w.name) && f.size>1){ dmg=acc*(max/2+Math.floor(max/2)/2+(f.size>2?Math.floor(max/4)/2:0)); }
+      else dmg=acc*max/2;
+      const corpOk=/halberd$/i.test(w?.name||'')&&type==='stab' || /spear/i.test(w?.name||'')&&type==='stab' || fang&&type==='stab';
+      if(f.n==='Corporeal Beast' && !corpOk){ dmg/=2; }
+      const spd=w?w.speed||4:4, dps=dmg/(spd*0.6);
+      if(!best||dps>best.dps) best={...out, type, stance, acc, max, dps, spd};
+    });
+    return best;
+  }
+  if(set==='ranged'){
+    if(!w || !RANGED_CATS[cat]) return {...out, why:'Pick a bow, crossbow or thrown weapon'};
+    if(!f.only.includes('ranged')) return {...out, why:'It can’t be hit with ranged'};
+    const needsAmmo=(cat==='Bow' && !/crystal bow|faerdhinen|craw's bow|webweaver|venator bow|blessed bow/i.test(w.name)) || cat==='Crossbow';
+    const am=g.ammo, ammoOk=!needsAmmo || am && (cat==='Bow'?/arrow/i.test(am.name):/bolt|javelin/i.test(am.name));
+    if(!ammoOk) return {...out, why:cat==='Bow'?'Add arrows':'Add bolts'};
+    if(/blowpipe/i.test(w.name) && !S.gear.opt.dart) return {...out, why:'Pick darts for the blowpipe'};
+    let best=null;
+    [['A',w.speed],['R',Math.max(1,w.speed-1)]].forEach(([stance,spd])=>{
+      let ea=Math.floor((P.rng+bo.rng)*pr.acc)+(stance==='A'?3:0)+8, es=Math.floor((P.rng+bo.rng)*pr.str)+(stance==='A'?3:0)+8;
+      if(vd.startsWith('ranged')){ ea=Math.floor(ea*1.1); es=Math.floor(es*(vd==='ranged-e'?1.125:1.1)); }
+      let atk=ea*(T.a[4]+64), max=Math.floor((es*(T.rstr+64)+320)/640);
+      if(attrs.includes('un') && wearing(g,'neck',/salve amulet\(ei\)/i)){ atk=Math.trunc(atk*6/5); max=Math.trunc(max*6/5); }
+      else if(attrs.includes('un') && wearing(g,'neck',/salve amulet\(i\)/i)){ atk=Math.trunc(atk*7/6); max=Math.trunc(max*7/6); }
+      else if(task && wearing(g,'head',/slayer helmet \(i\)|black mask \(i\)/i)){ atk=Math.trunc(atk*23/20); max=Math.trunc(max*23/20); }
+      if(/twisted bow/i.test(w.name)){ const m=Math.min(250,Math.max(f.mag,f.off[4])); atk=tbow(atk,m,true); max=tbow(max,m,false); }
+      if(attrs.includes('dr') && /dragon hunter crossbow/i.test(w.name)){ atk=Math.trunc(atk*13/10); max=Math.trunc(max*5/4); }
+      if(attrs.includes('ra') && /bone shortbow/i.test(w.name)) max+=10;
+      const def=npcDefRoll(f,'ranged',RANGED_CATS[cat]), acc=hitChance(atk,def);
+      let dmg=acc*max/2; if(f.n==='Corporeal Beast') dmg/=2;
+      const dps=dmg/(spd*0.6);
+      if(!best||dps>best.dps) best={...out, type:'ranged', stance, acc, max, dps, spd};
+    });
+    return best;
+  }
+  // magic
+  if(!f.only.includes('magic')) return {...out, why:'It can’t be hit with magic'};
+  const powered=w && POWERED_CATS.includes(cat);
+  let base=0, spd=5, spell=null, el=null;
+  const m=P.mag+bo.mag;
+  if(powered){
+    const n=w.name.toLowerCase(); spd=w.speed||4;
+    base= /trident of the seas/.test(n)?Math.floor(m/3)-5 : /trident of the swamp/.test(n)?Math.floor(m/3)-2 : /sanguinesti/.test(n)?Math.floor(m/3)-1 :
+      /tumeken's shadow/.test(n)?Math.floor(m/3)+1 : /eye of ayak/.test(n)?Math.floor(m/3)-6 : /thammaron/.test(n)?Math.floor(m/3)-8 : /accursed sceptre/.test(n)?Math.floor(m/3)-6 :
+      /warped sceptre/.test(n)?Math.floor((8*m+96)/37) : /bone staff/.test(n)?Math.floor(m/3)-5+10 : /dawnbringer/.test(n)?Math.floor(m/3)-2 : /starter staff/.test(n)?8 : Math.floor(m/3)-5;
+    base=Math.max(1,base);
+  } else {
+    spell=bestSpell(P,f,f2p); if(!spell) return {...out, why:'Your Magic level is too low for attack spells'};
+    base=spell.max; el=spell.el;
+  }
+  let best=null;
+  (powered?['A','L']:['C']).forEach(stance=>{
+    let ea=Math.floor(m*pr.acc)+(stance==='A'?2:0)+9; if(vd.startsWith('magic')) ea=Math.floor(ea*1.45);
+    const baseRoll=ea*(T.a[3]+64); let atk=baseRoll;
+    let mdmg=T.mdmg+pr.mdmg, slayer=false;
+    if(attrs.includes('un') && wearing(g,'neck',/salve amulet\(ei\)/i)){ atk=Math.trunc(atk*1.2); mdmg+=200; }
+    else if(attrs.includes('un') && wearing(g,'neck',/salve amulet\(i\)/i)){ atk=Math.trunc(atk*1.15); mdmg+=150; }
+    else if(task && wearing(g,'head',/slayer helmet \(i\)|black mask \(i\)/i)) slayer=true;
+    if(vd==='magic-e') mdmg+=25;
+    if(attrs.includes('dr') && w && /dragon hunter wand/i.test(w.name)) atk=Math.trunc(atk*7/4);
+    if(slayer) atk=Math.trunc(atk*23/20);
+    if(el && f.w && f.w[0]===el) atk+=Math.trunc(baseRoll*f.w[1]/100);
+    let max=base; max=Math.trunc(max*(1000+mdmg)/1000);
+    if(slayer) max=Math.trunc(max*23/20);
+    if(attrs.includes('dr') && w && /dragon hunter wand/i.test(w.name)) max=Math.trunc(max*7/5);
+    if(el && f.w && f.w[0]===el) max+=Math.trunc(base*f.w[1]/100);
+    const acc=hitChance(atk,npcDefRoll(f,'magic'));
+    const dps=acc*max/2/(spd*0.6);
+    if(!best||dps>best.dps) best={...out, type:'magic', stance, acc, max, dps, spd, spell:spell?spell.name:''};
+  });
+  return best;
+}
+function defendSet(set, b, P){
+  const f=b.fight, f2p=!!b.f2p, g=gearOf(set), pr=prayFor(set,P,f2p), bo=boosts(P,f2p), T=gearTotals(g,set);
+  const shield=g.shield && !(g.weapon && g.weapon.two) ? g.shield.name : '';
+  const antiFire=/anti-dragon shield|dragonfire shield|dragonfire ward|ancient wyvern shield/i.test(shield), superFire=!!S.gear.opt.fire;
+  const sk=f.sk, off=f.off, spd=Math.max(1,f.spd)*0.6;
+  const effDef=Math.floor((P.def+bo.def)*pr.def)+8;
+  const rows=f.att.map(([t,max,pen])=>{
+    if(t==='fire') return {t, avg:superFire?0:antiFire?5:max/2, max:superFire?0:antiFire?10:max, pen:1};
+    if(t==='typeless') return {t, avg:max/2, max, pen:1};
+    const melee=['stab','slash','crush'].includes(t);
+    const atk=((melee?sk[0]:t==='ranged'?sk[2]:sk[3])+9)*((melee?off[0]:t==='ranged'?off[2]:off[4])+64);
+    let dl=effDef; if(t==='magic') dl=Math.floor(Math.floor((P.mag+bo.mag)*pr.mdef)*0.7)+Math.floor(Math.floor((P.def+bo.def)*pr.def)*0.3)+8;
+    const def=dl*(T.d[ATK_I[t]]+64);
+    const acc=hitChance(atk,def); return {t, avg:acc*max/2, max, pen:!!pen, acc};
+  });
+  const n=rows.length||1, raw=rows.reduce((s,r)=>s+r.avg,0)/n/spd;
+  const canPray={magic:P.pray>=37, ranged:P.pray>=40, melee:P.pray>=43};
+  let block=null;
+  rows.forEach(r=>{ if(r.pen) return; const grp=['stab','slash','crush'].includes(r.t)?'melee':r.t; if(!canPray[grp]) return; if(!block||r.avg>block.avg) block={...r,grp}; });
+  const leak=rows.reduce((s,r)=>s+(block && r===rows.find(x=>x.t===block.t)?0:r.avg),0)/n/spd;
+  const fireBad=rows.some(r=>r.t==='fire') && !antiFire && !superFire;
+  const pname=block?{melee:'Protect from Melee',ranged:'Protect from Missiles',magic:'Protect from Magic'}[block.grp]:'';
+  const big=Math.max(0,...rows.map(r=>r.max||0));
+  return {raw, leak, pname, fireBad, big, hit:rows};
+}
+function fightCheck(k){
+  const b=BOSSFIT[k]; if(!b||!b.fight||!S.player||!GEAR) return null;
+  const P=plv(), sets=[];
+  ['melee','ranged','magic'].forEach(set=>{
+    if(!setHasGear(set)) return;
+    const a=attackSet(set,b,P); if(!a) return;
+    if(a.why||!(a.dps>0)){ sets.push({...a, v:'none'}); return; }
+    const d=defendSet(set,b,P), ttk=b.fight.hp/a.dps;
+    const heal=b.f2p?14:20, pool=heal*20+P.hp*0.6, perKill=d.leak*ttk, trips=perKill>0?pool/perKill:99;
+    let v='easy';
+    if(ttk>600||trips<1||d.fireBad) v='hard';
+    else if(ttk>240||trips<3) v='tough';
+    else if(ttk>90||trips<8) v='ok';
+    sets.push({...a, ...d, ttk, perKill, trips:Math.min(99,trips), v});
+  });
+  if(!sets.length) return {sets, best:null};
+  const best=[...sets].sort((x,y)=>VRANK[y.v]-VRANK[x.v] || (x.ttk||1e9)-(y.ttk||1e9))[0];
+  return {sets, best};
+}
+function fmtTime(s){ if(!isFinite(s)) return '—'; s=Math.round(s); if(s<60) return s+'s'; const m=Math.floor(s/60); if(m<60) return m+'m '+String(s%60).padStart(2,'0')+'s'; return Math.floor(m/60)+'h '+(m%60)+'m'; }
+
+/* ---------- list + card ---------- */
+function bossKeys(){ const base=S.player?Object.keys(S.player.bosses):BOSSES; const set=new Set(base); Object.keys(BOSSFIT).forEach(k=>set.add(k)); return [...set]; }
+function bossStatus(k){
+  const b=BOSSFIT[k], rq=bossReqs(k);
+  if(!b) return {st:'na', txt:''};
+  if(rq.st==='locked'){ const n=rq.list.find(x=>x.st==='no'); return {st:'locked', txt:`🔒 Needs ${esc(n.txt)}`, rq}; }
+  if(rq.st==='quest'){ const n=rq.list.find(x=>x.st==='q'); return {st:'quest', txt:`📜 Needs ${esc(n.txt)}`, rq}; }
+  if(!S.player) return {st:'unk', txt:'Look up your name to check', rq};
+  const kindTxt={raid:'Raid',group:'Group boss',skill:'Skilling boss',wave:'Wave challenge',chest:'Chest boss'}[b.k];
+  let txt='✓ You can fight it'+(kindTxt&&!b.fight?` · ${kindTxt}`:'');
+  const fc=GEAR&&anyGear()?fightCheck(k):null;
+  if(fc&&fc.best){ const vb=VERDICT[fc.best.v]; txt=`<b class="v-${vb[1]}">${vb[0]}</b>`+(fc.best.ttk?` · ${GSET_NAME[fc.best.set]} ~${fmtTime(fc.best.ttk)} a kill`:''); }
+  return {st:'ok', txt, rq, fc};
+}
+function bossCounts(){
+  let f={n:0,t:0}, m={n:0,t:0};
+  Object.keys(BOSSFIT).forEach(k=>{ const b=BOSSFIT[k]; if(b.k==='skill') return; const s=bossStatus(k).st, o=b.f2p?f:m; o.t++; if(s==='ok') o.n++; });
+  return {f,m};
+}
+function renderGearCard(){
+  const el=$('#bfitCard'); if(!el) return;
+  if(!S.player){ el.innerHTML=`<div class="pcard gcard"><b>Which bosses can you fight?</b><p class="note" style="margin-top:6px">Look up your name above and I’ll check every boss against your levels and quests. Then add your gear to see if you can take them.</p></div>`; return; }
+  const c=bossCounts();
+  const sets=['melee','ranged','magic'].map(s=>{ const g=gearOf(s), w=g.weapon; const n=Object.keys(S.gear.sets[s]||{}).filter(x=>S.gear.sets[s][x]).length;
+    return `<button class="gset" data-gopen="${s}"><span>${GSET_IC[s]} ${GSET_NAME[s]}</span><b>${n?esc(w?w.name:n+' items'):'Not set'}</b></button>`; }).join('');
+  el.innerHTML=`<div class="pcard gcard">
+    <div class="gc-sum"><div><b class="num">${c.f.n}/${c.f.t}</b><span>free-to-play bosses</span></div><div><b class="num">${c.m.n}/${c.m.t}</b><span>members bosses</span></div></div>
+    <p class="note" style="margin:8px 0 10px">${anyGear()?'Checked against your levels, quests and gear.':'Bosses you have the levels and quests for. Add your gear to see if you can take them.'}${Object.keys(S.qdone).length?'':' Mark quests done in the Quests tab to unlock more.'}</p>
+    <div class="gsets">${sets}</div></div>`;
+}
+const BF_FILTERS=[['all','All'],['ok','Can fight'],['f2p','F2P'],['p2p','Members'],['locked','Locked']];
+function renderBossChips(){ const c=$('#bfChips'); if(c) c.innerHTML=BF_FILTERS.map(([v,l])=>`<button class="chip ${S.bf===v?'on':''}" data-bf="${v}">${l}</button>`).join(''); }
+
+/* ---------- boss sheet section ---------- */
+function bossFitHTML(k){
+  const b=BOSSFIT[k]; if(!b) return '';
+  const rq=bossReqs(k);
+  const icon={ok:'✓',no:'✗',q:'?',unk:'?',info:'•'};
+  const reqHTML=rq.list.length?rq.list.map(r=>`<div class="rq rq-${r.st}"><i>${icon[r.st]}</i><span>${esc(r.txt)}${r.st==='no'?` <em>(you have ${r.have})</em>`:r.st==='q'?` <em>— mark it done in Quests if you have it</em>`:''}</span></div>`).join(''):`<div class="rq rq-ok"><i>✓</i><span>No requirements</span></div>`;
+  let top='';
+  if(rq.st==='locked') top=`<div class="vbox bad"><b>Locked</b><span>You need ${esc(rq.list.filter(x=>x.st==='no').map(x=>x.txt).join(' and '))} first.</span></div>`;
+  let fight='';
+  if(!b.fight){ fight=`<p class="note">${esc(b.note||'No gear check for this one.')}</p>`; }
+  else if(!S.player){ fight=`<p class="note">Look up your name to see if you can take it.</p>`; }
+  else if(!GEAR){ fight=loaderHTML('Loading gear stats…'); }
+  else if(!anyGear()){ fight=`<p class="note">Add what you wear to see how fast you’d kill it and how much damage you’d take.</p><div class="btns"><button class="btn pri" data-gopen="melee" data-gback="${k}">Add your gear</button></div>`; }
+  else {
+    const fc=fightCheck(k), bs=fc.best;
+    if(!bs){ fight=`<p class="note">Add a setup to check this boss.</p>`; }
+    else {
+      const vb=VERDICT[bs.v];
+      const why=bs.v==='none'?bs.why:bs.fireBad?'Its dragonfire will hit hard. Bring an anti-dragon shield or a super antifire.':
+        bs.v==='hard'?(bs.ttk>600?`Each kill would take about ${fmtTime(bs.ttk)}.`:'You’d run out of food before it dies.'):
+        bs.v==='tough'?(bs.trips<3?`You’d only get about ${Math.max(1,Math.floor(bs.trips))} kill${Math.floor(bs.trips)>1?'s':''} a trip.`:`About ${fmtTime(bs.ttk)} a kill.`):
+        `About ${fmtTime(bs.ttk)} a kill with ${GSET_NAME[bs.set].toLowerCase()}.`;
+      top=rq.st==='locked'?top:`<div class="vbox ${vb[1]}"><b>${vb[0]}</b><span>${esc(why)}</span></div>`;
+      fight=fc.sets.map(s=>{
+        if(s.v==='none') return `<div class="fset"><div class="fs-h">${GSET_IC[s.set]} ${GSET_NAME[s.set]}<span>${esc(s.weapon||'No weapon')}</span></div><p class="note" style="margin:4px 0 0">${esc(s.why||'Can’t hurt it')}</p></div>`;
+        const v=VERDICT[s.v];
+        return `<div class="fset ${s===bs?'best':''}"><div class="fs-h">${GSET_IC[s.set]} ${GSET_NAME[s.set]}<span>${esc(s.weapon||'No weapon')}${s.spell?' · '+esc(s.spell):''}</span><em class="v-${v[1]}">${v[0]}</em></div>
+          <div class="fs-g num"><div><span>Kill time</span><b>${fmtTime(s.ttk)}</b></div><div><span>Max hit</span><b>${s.max}</b></div><div><span>Hit chance</span><b>${Math.round(s.acc*100)}%</b></div>
+          <div><span>Damage a second</span><b>${s.dps.toFixed(2)}</b></div><div><span>You take a kill</span><b>~${Math.round(s.perKill)}</b></div><div><span>Kills a trip</span><b>${s.trips>=99?'99+':Math.floor(s.trips)}</b></div></div>
+          <p class="fs-n">${s.pname?`Pray ${esc(s.pname)}`:'No protection prayer helps'}${s.pray?` with ${esc(s.pray)}`:''}. Its biggest normal hit is ${s.big}.</p></div>`;
+      }).join('');
+      fight+=`<p class="note">An estimate from your levels and gear, with potions and the best prayers you have (change them in Your gear). Special attacks, bolt effects and the boss’s own tricks aren’t counted. “Kills a trip” assumes 20 ${b.f2p?'swordfish':'sharks'}.</p>`;
+    }
+  }
+  const notes=[b.wild?'In the Wilderness: other players can attack you, and you can lose items if you die.':'', b.fight&&b.note?b.note:''].filter(Boolean);
+  return `<div class="bfit">${top}
+    <h2 class="sec" style="margin-top:14px">To fight it ${b.f2p?'<span>free-to-play</span>':'<span>members</span>'}</h2><div class="rqs">${reqHTML}</div>
+    ${notes.map(n=>`<p class="note">${esc(n)}</p>`).join('')}
+    ${b.fight?`<h2 class="sec" style="margin-top:14px">Can you take it? ${anyGear()&&S.player?`<button class="chip" data-gopen="${S.gtab}" data-gback="${k}">Edit gear</button>`:''}</h2>`:''}
+    ${fight}</div>`;
+}
+function renderBossFit(k){
+  const el=$('#bfit'); if(!el) return;
+  el.innerHTML=bossFitHTML(k);
+  if(!GEAR && BOSSFIT[k]?.fight && S.player && anyGear()) loadGear().then(()=>{ if($('#sheet').dataset.boss===k && $('#bfit')) $('#bfit').innerHTML=bossFitHTML(k); renderBosses(); }).catch(()=>{ if($('#bfit')) $('#bfit').querySelector('.loader')?.replaceWith(Object.assign(document.createElement('p'),{className:'note',textContent:'Couldn’t load gear stats. Check your connection.'})); });
+}
+
+/* ---------- gear editor ---------- */
+function openGear(set, back){
+  S.gtab=set||S.gtab||'melee'; S.gslot=null; S.gq=''; if(back!==undefined) S.gearBack=back||null;
+  openSheet(`<div class="shead"><div class="ic">🛡️</div><div style="flex:1;min-width:0"><h3>Your gear</h3><div class="examine">What you wear for each style</div></div></div><div id="gearBody">${loaderHTML('Loading gear stats…')}</div>`);
+  $('#sheet').dataset.boss='';
+  loadGear().then(drawGear).catch(()=>{ $('#gearBody').innerHTML=`<div class="empty">Couldn’t load gear stats. Check your connection and try again.</div>`; });
+}
+function drawGear(){
+  const set=S.gtab, g=gearOf(set), T=gearTotals(g,set), o=S.gear.opt, P=S.player?plv():null;
+  const slotBtn=s=>{ const it=g[s]; const off=s==='shield'&&g.weapon&&g.weapon.two;
+    return `<button class="eq ${it?'has':''} ${S.gslot===s?'on':''} ${off?'off':''}" data-gslot="${s}">${it?`<img alt="" loading="lazy" src="${gearImg(it)}" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'?'}))">`:`<i>${GSLOT_NAME[s]}</i>`}<span>${it?esc(it.name):''}</span></button>`; };
+  const L=[[null,'head',null],['cape','neck','ammo'],['weapon','body','shield'],[null,'legs',null],['hands','feet','ring']];
+  const w=g.weapon, isBp=w&&/blowpipe/i.test(w.name);
+  const darts=isBp?GEAR.items.filter(it=>it.slot==='weapon'&&/^(bronze|iron|steel|black|mithril|adamant|rune|amethyst|dragon) dart$/i.test(it.name)).sort((a,b)=>a.rstr-b.rstr):[];
+  const big=set==='melee'?[['Stab',T.a[0]],['Slash',T.a[1]],['Crush',T.a[2]],['Strength',T.str]]:set==='ranged'?[['Ranged',T.a[4]],['Ranged str',T.rstr]]:[['Magic',T.a[3]],['Magic dmg',(T.mdmg/10)+'%']];
+  $('#gearBody').innerHTML=`
+    <div class="seg" style="margin-top:12px">${['melee','ranged','magic'].map(s=>`<button class="${s===set?'on':''}" data-gtab="${s}">${GSET_IC[s]} ${GSET_NAME[s]}</button>`).join('')}</div>
+    <div class="chips" style="margin:12px 0 4px">${GEAR_PRESETS[set].map((p,i)=>`<button class="chip" data-gpreset="${i}">${esc(p[0])}</button>`).join('')}</div>
+    <p class="note" style="margin:0 0 10px">Tap a set to fill it in, then tap any slot to change it.</p>
+    <div class="eqgrid">${L.map(r=>r.map(s=>s?slotBtn(s):'<div></div>').join('')).join('')}</div>
+    <div id="gPick">${S.gslot?pickHTML():''}</div>
+    ${isBp?`<label class="glabel">Darts<select id="gDart"><option value="">Pick darts</option>${darts.map(d=>`<option value="${d.id}" ${o.dart===d.id?'selected':''}>${esc(d.name)} (+${d.rstr})</option>`).join('')}</select></label>`:''}
+    <div class="kv num">${big.map(([l,v])=>`<div><span>${l} bonus</span><b>${typeof v==='number'&&v>0?'+':''}${v}</b></div>`).join('')}
+      <div><span>Defence (slash)</span><b>${T.d[1]}</b></div><div><span>Prayer bonus</span><b>${T.pray>0?'+':''}${T.pray}</b></div></div>
+    <h2 class="sec" style="margin-top:18px">Boosts <span>used in every check</span></h2>
+    <div class="gopts">
+      ${optRow('pots','Potions','Super combat, ranging or magic potion (strength potion for F2P bosses)',o.pots)}
+      ${optRow('fire','Super antifire','Blocks dragonfire completely',o.fire)}
+      ${optRow('piety','Piety / Chivalry unlocked','Needs King’s Ransom and the Knight Waves',o.piety===undefined||o.piety===null?questDone("King's Ransom"):!!o.piety)}
+      ${optRow('rigour','Rigour unlocked','From a dexterous prayer scroll',o.rigour)}
+      ${optRow('augury','Augury unlocked','From an arcane prayer scroll',o.augury)}
+      ${optRow('task','On a Slayer task','Turns on your Slayer helmet for every boss',o.task)}
+    </div>
+    ${set==='magic'?`<label class="glabel">Spells (when not using a powered staff)<select id="gBook"><option value="std" ${o.book!=='anc'?'selected':''}>Best normal spell for your level</option><option value="anc" ${o.book==='anc'?'selected':''}>Ancient Magicks (ice spells)</option></select></label>`:''}
+    ${P?'':'<p class="note">Look up your name in Player to use your real levels.</p>'}
+    <div class="btns"><button class="btn" id="gClear">Clear ${GSET_NAME[set].toLowerCase()}</button><button class="btn pri" id="gDone">${S.gearBack?'Back to '+esc(bossName(S.gearBack)):'Done'}</button></div>`;
+  const d=$('#gDart'); if(d) d.onchange=()=>{ S.gear.opt.dart=+d.value||0; saveGear(); drawGear(); gearChanged(); };
+  const bk=$('#gBook'); if(bk) bk.onchange=()=>{ S.gear.opt.book=bk.value; saveGear(); gearChanged(); };
+  const q=$('#gq'); if(q){ q.oninput=()=>{ S.gq=q.value; $('#gRes').innerHTML=pickResults(); }; }
+}
+function optRow(k,label,sub,on){ return `<button class="gopt ${on?'on':''}" data-gopt="${k}"><div><b>${label}</b><span>${sub}</span></div><i></i></button>`; }
+function pickHTML(){
+  const s=S.gslot, cur=gearOf(S.gtab)[s];
+  return `<div class="gpick"><div class="pline"><input id="gq" type="search" placeholder="Search ${GSLOT_NAME[s].toLowerCase()} items…" autocomplete="off" value="${esc(S.gq)}">${cur?`<button class="btn" data-gpick="0">Remove</button>`:''}</div><div class="list" id="gRes">${pickResults()}</div></div>`;
+}
+function pickResults(){
+  const s=S.gslot, q=S.gq.trim().toLowerCase(), set=S.gtab;
+  const score=it=>set==='melee'?Math.max(it.a[0],it.a[1],it.a[2])+it.str:set==='ranged'?it.a[4]+it.rstr*1.5:it.a[3]+it.mdmg/5;
+  let list=GEAR.items.filter(it=>it.slot===s && (!q || it.name.toLowerCase().includes(q)));
+  if(s==='weapon' && !q) list=list.filter(it=>set==='melee'?MELEE_STYLES[it.cat]&&!RANGED_CATS[it.cat]:set==='ranged'?RANGED_CATS[it.cat]:(POWERED_CATS.includes(it.cat)||it.cat==='Staff'||it.cat==='Bladed Staff'));
+  list.sort((a,b)=>q?((b.name.toLowerCase().startsWith(q))-(a.name.toLowerCase().startsWith(q)) || score(b)-score(a)):score(b)-score(a));
+  list=list.slice(0,40);
+  if(!list.length) return `<div class="empty" style="padding:18px">Nothing matches “${esc(S.gq)}”.</div>`;
+  return list.map(it=>{ const st=set==='melee'?`Str +${it.str} · Att ${Math.max(it.a[0],it.a[1],it.a[2])}`:set==='ranged'?`Rng ${it.a[4]} · Str +${it.rstr}`:`Mag ${it.a[3]}${it.mdmg?` · Dmg +${it.mdmg/10}%`:''}`;
+    return `<button class="row gres" data-gpick="${it.id}"><div class="ic"><img alt="" loading="lazy" src="${gearImg(it)}" onerror="this.remove()"></div><div class="mid"><div class="nm">${esc(it.name)}</div><div class="sub num">${st}${it.slot==='weapon'?` · speed ${it.speed}`:''}</div></div></button>`; }).join('');
+}
+let gearT=0;
+function gearChanged(){ clearTimeout(gearT); gearT=setTimeout(()=>{ renderGearCard(); renderBosses(); },120); }
+function applyPreset(i){
+  const p=GEAR_PRESETS[S.gtab][i]; if(!p) return; const set={}; let miss=0;
+  p[1].forEach(n=>{ const it=GEAR.items.find(x=>x.name.toLowerCase()===n.toLowerCase()); if(it) set[it.slot]=it.id; else miss++; });
+  S.gear.sets[S.gtab]=set; saveGear(); S.gslot=null; drawGear(); gearChanged(); toast(`${p[0]} set added`);
+}
+function fightClick(t){
+  if(t.dataset.bf){ S.bf=t.dataset.bf; renderBossChips(); renderBosses(); return true; }
+  if(t.dataset.gopen){ openGear(t.dataset.gopen, t.dataset.gback||''); return true; }
+  if(t.dataset.gtab){ S.gtab=t.dataset.gtab; S.gslot=null; S.gq=''; drawGear(); return true; }
+  if(t.dataset.gslot){ S.gslot=S.gslot===t.dataset.gslot?null:t.dataset.gslot; S.gq=''; drawGear(); if(S.gslot){ const p=$('#gPick'); p&&p.scrollIntoView({behavior:'smooth',block:'nearest'}); } return true; }
+  if(t.dataset.gpick!=null){ const id=+t.dataset.gpick, set=S.gear.sets[S.gtab];
+    if(id){ const it=GEAR.byId.get(id); set[it.slot]=id; if(it.slot==='weapon'&&it.two) delete set.shield; if(it.slot==='shield'){ const w=GEAR.byId.get(set.weapon); if(w&&w.two) delete set.weapon; } }
+    else delete set[S.gslot];
+    saveGear(); S.gslot=null; S.gq=''; drawGear(); gearChanged(); return true; }
+  if(t.dataset.gpreset!=null){ applyPreset(+t.dataset.gpreset); return true; }
+  if(t.dataset.gopt){ const k=t.dataset.gopt, o=S.gear.opt;
+    if(k==='piety'){ const cur=o.piety===undefined||o.piety===null?questDone("King's Ransom"):!!o.piety; o.piety=cur?0:1; } else o[k]=o[k]?0:1;
+    saveGear(); t.classList.toggle('on'); gearChanged(); return true; }
+  if(t.id==='gClear'){ S.gear.sets[S.gtab]={}; saveGear(); S.gslot=null; drawGear(); gearChanged(); return true; }
+  if(t.id==='gDone'){ const k=S.gearBack; S.gearBack=null; if(k) openBoss(k); else closeSheet(); return true; }
+  return false;
+}
+
+
 function bossName(k){ return BOSS_NAMES[k] || k.split('_').map((w,i)=>['of','the'].includes(w)&&i>0?w:cap(w)).join(' '); }
 function bossPage(k){ return BOSS_PAGE[k] || bossName(k).replace(/: (CM|HM|Expert)$/,''); }
 function renderBosses(){
-  const keys = S.player ? Object.keys(S.player.bosses) : BOSSES;
-  const q=S.bq.trim().toLowerCase();
-  const list=keys.map(k=>({k, n:bossName(k), kc:S.player?.bosses?.[k]?.kills??-1})).filter(b=>!q||b.n.toLowerCase().includes(q));
-  list.sort((a,b)=>(b.kc>0)-(a.kc>0) || b.kc-a.kc || a.n.localeCompare(b.n));
-  $('#blist').innerHTML=list.map(b=>{ const ev=S.bossEV[b.k];
-    return `<div class="row" data-boss="${b.k}" role="button"><div class="ic">💀</div><div class="mid"><div class="nm">${esc(b.n)}</div>
-    <div class="sub">${ev?'~'+gp(ev.v)+' per kill':'Tap for loot & drop rates'}</div></div>
-    <div class="rt num"><div class="big">${b.kc>0?b.kc.toLocaleString():'—'}</div><div class="sm">kills</div></div></div>`; }).join('') || `<div class="empty">No bosses match that.</div>`;
+  renderGearCard(); renderBossChips();
+  const q=S.bq.trim().toLowerCase(), f=S.bf;
+  let list=bossKeys().map(k=>({k, n:bossName(k), kc:S.player?.bosses?.[k]?.kills??-1, b:BOSSFIT[k], st:bossStatus(k)})).filter(x=>!q||x.n.toLowerCase().includes(q));
+  list=list.filter(x=>f==='all' || (f==='ok'&&x.st.st==='ok') || (f==='f2p'&&x.b&&x.b.f2p) || (f==='p2p'&&!(x.b&&x.b.f2p)) || (f==='locked'&&(x.st.st==='locked'||x.st.st==='quest')));
+  const rank={ok:0,unk:1,quest:2,locked:3,na:4};
+  list.sort((a,b)=>rank[a.st.st]-rank[b.st.st] || (b.kc>0)-(a.kc>0) || b.kc-a.kc || a.n.localeCompare(b.n));
+  const row=x=>{ const ev=S.bossEV[x.k];
+    const sub=x.st.txt ? x.st.txt+(ev&&x.st.st==='ok'?` · ~${gp(ev.v)} a kill`:'') : (ev?'~'+gp(ev.v)+' per kill':'Tap for loot & drop rates');
+    return `<div class="row brow st-${x.st.st}" data-boss="${x.k}" role="button"><div class="ic">💀</div><div class="mid"><div class="nm">${esc(x.n)}${x.b&&x.b.f2p?'<span class="tag g">F2P</span>':''}${x.b&&x.b.wild?'<span class="tag stale">Wildy</span>':''}</div>
+    <div class="sub">${sub}</div></div><div class="rt num"><div class="big">${x.kc>0?x.kc.toLocaleString():'—'}</div><div class="sm">kills</div></div></div>`; };
+  const fl=list.filter(x=>x.b&&x.b.f2p), ml=list.filter(x=>!(x.b&&x.b.f2p));
+  let html='';
+  if(fl.length) html+=`<h2 class="sec">Free-to-play <span>${fl.length} boss${fl.length>1?'es':''}</span></h2>`+fl.map(row).join('');
+  if(ml.length) html+=`<h2 class="sec">Members <span>${ml.length} boss${ml.length>1?'es':''}</span></h2>`+ml.map(row).join('');
+  $('#blist').innerHTML=html||`<div class="empty">No bosses match that.</div>`;
+  if(S.player && anyGear() && !GEAR) loadGear().then(()=>renderBosses()).catch(()=>{});
 }
 function parseQty(t){
   t=t.replace(/\(.*?\)/g,'').replace(/,/g,''); const nums=(t.match(/\d+(\.\d+)?/g)||[]).map(Number); if(!nums.length) return 0;
@@ -1662,11 +2203,13 @@ async function openBoss(k){
   S.openId=null;
   const name=bossName(k), b=S.player?.bosses?.[k], kc=b&&b.kills>0?b.kills:0;
   openSheet(`<div class="shead"><div class="ic">💀</div><div style="flex:1;min-width:0"><h3>${esc(name)}</h3><div class="examine">${kc?`${kc.toLocaleString()} kills · rank ${b.rank.toLocaleString()}`:S.player?'No kills on the hiscores yet':'Look up your name to see your kills'}</div></div></div>
+    <div id="bfit"></div>
+    <h2 class="sec" style="margin-top:16px">Loot</h2>
     <div id="bbody">${loaderHTML('Pricing the loot…')}</div>
     <div class="bigstat"><div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">This trip</span><span style="color:var(--muted)" id="sessVal"></span></div>
       <div class="counter"><button id="sessMinus">−</button><b class="num" id="sessN">${S.sess[k]||0}</b><button id="sessPlus" style="background:var(--gold);color:#1a1408;border-color:var(--gold)">+</button><span style="flex:1"></span><button id="sessReset" style="width:auto;padding:0 14px;font-size:13px;font-weight:600;color:var(--muted)">Reset</button></div></div>
     <div class="btns"><a class="btn" href="${WIKI}/w/${encodeURIComponent(bossPage(k).replace(/ /g,'_'))}/Strategies" target="_blank" rel="noopener">Strategy guide</a><button class="btn" id="closeSheet">Close</button></div>`);
-  $('#sheet').dataset.boss=k; updSess(k);
+  $('#sheet').dataset.boss=k; updSess(k); renderBossFit(k);
   try{
     const doc=await wikiParse(bossPage(k));
     const drops={};
@@ -2871,7 +3414,7 @@ function applyTheme(){
   if(S.openId && $('#chart')) loadChart(S.openId);
 }
 try{ lightQ && lightQ.addEventListener('change',()=>{ if(S.theme==='auto') applyTheme(); }); }catch(e){}
-const BACKUP_KEYS=['gl_fav','gl_alerts','gl_timers','gl_rsn','gl_player','gl_player_prev','gl_goals','gl_qdone','gl_sess','gl_port','gl_limits','gl_theme','gl_mmmode','gl_bank','gl_bankhist','gl_savegoals','gl_range','gl_runs','gl_runcrop','gl_budget','gl_bslots','gl_bmode','gl_mmmem','gl_alchmem','gl_alchsort','gl_trainskill','gl_fname','gl_fagree','gl_blocked','gl_client','gl_fch','gl_mytag'];
+const BACKUP_KEYS=['gl_gear','gl_fav','gl_alerts','gl_timers','gl_rsn','gl_player','gl_player_prev','gl_goals','gl_qdone','gl_sess','gl_port','gl_limits','gl_theme','gl_mmmode','gl_bank','gl_bankhist','gl_savegoals','gl_range','gl_runs','gl_runcrop','gl_budget','gl_bslots','gl_bmode','gl_mmmem','gl_alchmem','gl_alchsort','gl_trainskill','gl_fname','gl_fagree','gl_blocked','gl_client','gl_fch','gl_mytag'];
 function makeBackup(){
   const keys={}; BACKUP_KEYS.forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!=null) keys[k]=v; }catch(e){} });
   return JSON.stringify({app:'grand-ledger', v:1, at:new Date().toISOString(), keys});
@@ -2923,7 +3466,7 @@ function openAbout(){
     <div id="admTools"></div>
     <h4>About</h4>
     <p style="margin-top:0">Free, fan-made companion for Old School RuneScape. Not affiliated with or endorsed by Jagex Ltd. Old School RuneScape is a trademark of Jagex Ltd.</p>
-    <p>Prices come from the <a href="${WIKI}/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices API</a> and refresh every minute. Quests, drop tables and item images come from the <a href="${WIKI}" target="_blank" rel="noopener">OSRS Wiki</a>. Player stats come from the official hiscores via <a href="https://wiseoldman.net" target="_blank" rel="noopener">Wise Old Man</a>.</p>
+    <p>Prices come from the <a href="${WIKI}/w/RuneScape:Real-time_Prices" target="_blank" rel="noopener">OSRS Wiki real-time prices API</a> and refresh every minute. Quests, drop tables and item images come from the <a href="${WIKI}" target="_blank" rel="noopener">OSRS Wiki</a>, and gear and boss combat stats come from the <a href="https://tools.runescape.wiki/osrs-dps/" target="_blank" rel="noopener">OSRS Wiki DPS calculator</a>’s data. Player stats come from the official hiscores via <a href="https://wiseoldman.net" target="_blank" rel="noopener">Wise Old Man</a>.</p>
     <p><b style="color:var(--text)">How flips are figured:</b> buy at the insta-sell price, sell at the insta-buy price, minus the 2% GE tax (capped at 5M per item, none under 50 gp, bonds exempt). Always check in-game before big offers.</p>
     <p>Everything you save stays on this phone unless you make a backup. <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></p></div>
     <div class="btns"><button class="btn" id="closeSheet">Close</button></div>`);
@@ -3016,7 +3559,8 @@ document.addEventListener('click', e=>{
   if(t.closest && t.closest('#closedBar')){ if(confirm('Open Grand Ledger again for everyone?')) setClosed(false); return; }
   if(t.dataset.sltask!=null){ openSlayerTask(+t.dataset.sltask); return; }
   if(t.dataset.friend){ openFriend(t.dataset.friend); return; }
-  if(slayerClick(t) || friendsClick(t)) return;
+  if(slayerClick(t) || friendsClick(t) || fightClick(t)) return;
+  if(t.id==='goBosses'){ $('#pseg [data-p=bosses]').click(); return; }
   if(t.id==='lookBtn'){ lookup(); return; }
   if(t.id==='qRetry'){ loadQuests(true); return; }
   if(t.id==='qToggle'){ const n=t.dataset.name; toggleQuest(n);
